@@ -1,0 +1,209 @@
+import type { DependencyType, IDependency, ITaskInput, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { CSSProperties } from 'react'
+
+import { createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
+import { Gantt } from '@arktikum/gantt-react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+
+import type { ProjectModel } from '../model.ts'
+import type { GanttSettings } from '../settings.ts'
+
+import { addTime } from '../date.ts'
+
+const SCROLL_PADDING_DAYS = 3
+
+export interface GanttChartHandle {
+  getUnit(): TimeScaleUnit
+  getZoom(): number
+  setUnit(unit: TimeScaleUnit): void
+  setZoom(zoom: number): void
+}
+
+export interface GanttChartProps {
+  model: ProjectModel
+  settings: GanttSettings
+  onReady?: (handle: GanttChartHandle | null) => void
+  onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
+  onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
+  showToolbar?: boolean
+  unit?: TimeScaleUnit
+  zoom?: number
+}
+
+export function GanttChart({
+  model,
+  settings,
+  onReady,
+  onTaskDragEnd,
+  onConnectionCreated,
+  onDependenciesRemoved,
+  showToolbar,
+  unit,
+  zoom,
+}: GanttChartProps) {
+  const { controller, dependencyGraph, taskStore } = useMemo(() => {
+    const taskStore = new TaskStore()
+    const dependencyGraph = new DependencyGraph()
+    const start = model.start ?? new Date()
+    const end = model.end ?? new Date(start.getTime() + 90 * 86_400_000)
+
+    const controller = createGantt({
+      taskStore,
+      dependencyGraph,
+      timeline: {
+        startDate: start,
+        endDate: end,
+        unit: unit ?? settings.defaultUnit,
+        pixelsPerUnit: zoom ?? settings.defaultZoom,
+        workingDays: [1, 2, 3, 4, 5],
+        holidays: [],
+      },
+      virtualization: {
+        rowHeight: settings.rowHeight,
+        overscan: 8,
+      },
+      criticalPath: {
+        enabled: true,
+        slackThreshold: 0,
+      },
+    })
+
+    controller.addTasks(model.tasks)
+    if (model.dependencies.length > 0) {
+      controller.addDependencies(model.dependencies)
+    }
+
+    return { controller, dependencyGraph, taskStore }
+  }, [model, settings, unit, zoom])
+
+  const depsSnapshotRef = useRef<readonly IDependency[]>([])
+  const onDependenciesRemovedRef = useRef(onDependenciesRemoved)
+
+  useEffect(() => {
+    onDependenciesRemovedRef.current = onDependenciesRemoved
+  }, [onDependenciesRemoved])
+
+  useEffect(() => {
+    depsSnapshotRef.current = dependencyGraph.getAll()
+
+    return controller.on('dependencies:removed', () => {
+      const current = dependencyGraph.getAll()
+      const currentIds = new Set(current.map((dependency) => dependency.id))
+      const removed = depsSnapshotRef.current.filter((dependency) => !currentIds.has(dependency.id))
+
+      if (removed.length > 0) {
+        onDependenciesRemovedRef.current?.(removed)
+      }
+
+      depsSnapshotRef.current = current
+    })
+  }, [controller, dependencyGraph])
+
+  useEffect(() => {
+    onReady?.({
+      setZoom: (nextZoom) => controller.setZoom(nextZoom),
+      setUnit: (nextUnit) => controller.setTimeScaleUnit(nextUnit),
+      getZoom: () => controller.getTimelineConfig().pixelsPerUnit,
+      getUnit: () => controller.getTimelineConfig().unit,
+    })
+
+    return () => onReady?.(null)
+  }, [controller, onReady])
+
+  useEffect(() => {
+    const firstStart = computeFirstTaskStart(model.tasks)
+    if (firstStart === null) {
+      return
+    }
+
+    const target = addTime(firstStart, -SCROLL_PADDING_DAYS, 'd')
+    let scrolled = false
+
+    // Wait until the viewport has a real size (set by the React Gantt's
+    // ResizeObserver) before computing the horizontal scroll offset.
+    const unsubscribe = controller.on('viewport:changed', () => {
+      if (scrolled) {
+        return
+      }
+      const viewport = controller.viewport
+      if (viewport.width <= 0 || viewport.height <= 0) {
+        return
+      }
+
+      scrolled = true
+      unsubscribe()
+      controller.scrollToDate(target, 'start')
+    })
+
+    return unsubscribe
+  }, [controller, model.tasks])
+
+  const handleTaskDragEnd = useCallback(
+    (taskId: TaskId, startDate: Date, endDate: Date) => {
+      onTaskDragEnd?.(taskId, startDate, endDate)
+    },
+    [onTaskDragEnd]
+  )
+
+  const handleConnectionCreated = useCallback(
+    (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => {
+      onConnectionCreated?.(predecessorId, successorId, type)
+      depsSnapshotRef.current = dependencyGraph.getAll()
+    },
+    [dependencyGraph, onConnectionCreated]
+  )
+
+  const cssVars = {
+    '--gantt-task-list-width': `${settings.listWidth}px`,
+    '--gantt-row-height': `${settings.rowHeight}px`,
+  } as CSSProperties
+
+  return (
+    <div
+      className="gantt-view-chart"
+      style={cssVars}
+    >
+      <Gantt
+        controller={controller}
+        taskStore={taskStore}
+        onConnectionCreated={handleConnectionCreated}
+      >
+        {showToolbar !== false && <Gantt.Toolbar />}
+        <Gantt.Container>
+          <Gantt.Chart>
+            <Gantt.TimelineHeader />
+            <Gantt.ScrollContainer>
+              <Gantt.Grid />
+              <Gantt.TaskBars onTaskDragEnd={handleTaskDragEnd} />
+              <Gantt.Dependencies />
+            </Gantt.ScrollContainer>
+          </Gantt.Chart>
+        </Gantt.Container>
+      </Gantt>
+    </div>
+  )
+}
+
+function computeFirstTaskStart(tasks: readonly ITaskInput[]): Date | null {
+  let earliest: number | null = null
+
+  for (const task of tasks) {
+    const start = task.startDate
+    if (start === undefined) {
+      continue
+    }
+
+    const date = start instanceof Date ? start : new Date(start)
+    if (Number.isNaN(date.getTime())) {
+      continue
+    }
+
+    const time = date.getTime()
+    if (earliest === null || time < earliest) {
+      earliest = time
+    }
+  }
+
+  return earliest === null ? null : new Date(earliest)
+}

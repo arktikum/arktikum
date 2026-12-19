@@ -1,0 +1,32 @@
+{
+  "name": "@arktikum/arktikum-obsidian",
+  "version": "0.0.1",
+  "description": "Obsidian plugin that renders Gantt charts from vault folders using @arktikum/arktikum-core.",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "url": "https://github.com/arktikum/arktikum"
+  },
+  "scripts": {
+    "dev:pckg": "vite build --watch",
+    "build": "nx build:pckg @arktikum/arktikum-obsidian",
+    "build:pckg": "vite build",
+    "check": "tsc --noEmit",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint ."
+  },
+  "dependencies": {
+    "@arktikum/arktikum-core": "workspace:*",
+    "@arktikum/gantt-core": "catalog:",
+    "@arktikum/gantt-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "obsidian": "^1.16.0",
+    "vite": "catalog:"
+  }
+}

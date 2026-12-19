@@ -1,0 +1,29 @@
+{
+  "name": "@arktikum/playground",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nx dev:pckg @arktikum/playground && vite dev",
+    "dev:pckg": "true",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint ."
+  },
+  "dependencies": {
+    "@arktikum/arktikum-core": "workspace:*",
+    "@arktikum/gantt-core": "catalog:",
+    "@arktikum/gantt-react": "catalog:",
+    "@arktikum/site-components": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "vite": "catalog:"
+  }
+}

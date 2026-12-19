@@ -1,0 +1,4 @@
+{
+  "name": "@arktikum/arktikum-core",
+  "root": "packages/core"
+}

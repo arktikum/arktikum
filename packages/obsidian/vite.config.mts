@@ -1,0 +1,42 @@
+import { copyFileSync, mkdirSync } from 'node:fs'
+import { builtinModules } from 'node:module'
+import { resolve } from 'node:path'
+
+import { defineConfig } from 'vite'
+
+const nodeBuiltins = new Set([...builtinModules, ...builtinModules.map((moduleName) => `node:${moduleName}`)])
+
+const obsidianExternal = (id) =>
+  id === 'obsidian' || id === 'electron' || nodeBuiltins.has(id) || nodeBuiltins.has(id.replace(/^node:/, ''))
+
+export default defineConfig({
+  plugins: [
+    {
+      name: 'copy-obsidian-assets',
+      closeBundle() {
+        const distDir = resolve(process.cwd(), 'dist')
+        mkdirSync(distDir, { recursive: true })
+
+        for (const asset of ['manifest.json', 'versions.json']) {
+          copyFileSync(resolve(process.cwd(), asset), resolve(distDir, asset))
+        }
+      },
+    },
+  ],
+  build: {
+    sourcemap: 'inline',
+    cssCodeSplit: false,
+    lib: {
+      entry: resolve(process.cwd(), 'src/main.ts'),
+      formats: ['cjs'],
+      fileName: () => 'main.js',
+    },
+    rollupOptions: {
+      external: obsidianExternal,
+      output: {
+        assetFileNames: 'styles.[ext]',
+        exports: 'named',
+      },
+    },
+  },
+})

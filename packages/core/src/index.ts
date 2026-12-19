@@ -1,0 +1,17 @@
+/**
+ * @arktikum/arktikum-core - Obsidian-free React Gantt components
+ *
+ * React components extracted from the Arktikum Obsidian plugin. The Obsidian
+ * package wires these to the vault; consumers outside Obsidian pass a project
+ * model directly.
+ */
+
+export { GanttChart, GanttChartApp } from './components/index.ts'
+export type { GanttChartAppProps, GanttChartHandle, GanttChartProps } from './components/index.ts'
+
+export { DEFAULT_SETTINGS, TIME_SCALE_UNITS } from './settings.ts'
+export type { GanttSettings } from './settings.ts'
+
+export type { GanttFileMeta, ProjectModel, TaskDependency, TaskMeta } from './model.ts'
+
+export { addTime, parseDate } from './date.ts'

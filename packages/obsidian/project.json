@@ -1,0 +1,4 @@
+{
+  "name": "@arktikum/arktikum-obsidian",
+  "root": "packages/obsidian"
+}

@@ -1,0 +1,62 @@
+.gantt-file-view {
+  height: 100%;
+  padding: var(--size-4-2);
+}
+
+.gantt-view-chart {
+  height: 100%;
+  width: 100%;
+}
+
+.gantt-view-empty {
+  align-items: center;
+  color: var(--text-faint);
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  padding: var(--size-4-4);
+}
+
+.gantt-view-error {
+  background: var(--background-modifier-error);
+  border-radius: var(--radius-s);
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+  margin: var(--size-4-2);
+  padding: var(--size-4-2);
+  white-space: pre-wrap;
+}
+
+/* Map the React Gantt theme onto Obsidian's own theme variables so it follows
+   light/dark mode automatically. */
+.gantt-file-view .evg-gantt {
+  --gantt-bg: var(--background-primary);
+  --gantt-border: var(--background-modifier-border);
+  --gantt-text: var(--text-normal);
+  --gantt-text-secondary: var(--text-muted);
+
+  --gantt-bar-bg: var(--interactive-accent);
+  --gantt-bar-bg-muted: var(--background-modifier-hover);
+  --gantt-bar-progress: var(--interactive-accent-hover);
+  --gantt-bar-progress-muted: var(--background-modifier-hover);
+  --gantt-bar-summary: var(--text-muted);
+  --gantt-bar-milestone: var(--color-orange);
+  --gantt-bar-critical: var(--color-red);
+  --gantt-bar-critical-muted: var(--color-red);
+  --gantt-bar-label: var(--text-on-accent);
+
+  --gantt-dependency-color: var(--text-faint);
+  --gantt-dependency-critical: var(--color-red);
+  --gantt-dependency-critical-muted: var(--color-red);
+
+  --gantt-grid-line: var(--background-modifier-border);
+  --gantt-weekend-bg: var(--background-secondary-alt);
+  --gantt-today-bg: var(--background-modifier-hover);
+  --gantt-holiday-bg: var(--background-secondary);
+
+  --gantt-selection-bg: var(--background-modifier-hover);
+  --gantt-selection-border: var(--interactive-accent);
+
+  --gantt-font-family: var(--font-interface);
+  --gantt-font-size: var(--font-ui-small);
+}

@@ -1,0 +1,10 @@
+{
+  "id": "arktikum-gantt",
+  "name": "Arktikum Gantt",
+  "version": "0.0.1",
+  "minAppVersion": "1.5.0",
+  "description": "Obsidian plugin that renders Gantt charts from vault folders using @arktikum/arktikum-core.",
+  "author": "Arktikum",
+  "authorUrl": "https://github.com/arktikum/arktikum",
+  "isDesktopOnly": false
+}

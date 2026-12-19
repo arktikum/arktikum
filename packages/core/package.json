@@ -1,0 +1,68 @@
+{
+  "name": "@arktikum/arktikum-core",
+  "version": "0.0.1",
+  "description": "Obsidian-free React Gantt components extracted from the Arktikum Obsidian plugin.",
+  "keywords": [
+    "gantt",
+    "gantt-chart",
+    "react",
+    "react-component",
+    "react-components",
+    "ui",
+    "ui-components",
+    "project-management",
+    "project-planning",
+    "scheduling",
+    "timeline",
+    "typescript",
+    "themeable",
+    "composable"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "url": "https://github.com/arktikum/arktikum"
+  },
+  "scripts": {
+    "dev:pckg": "NODE_ENV=development vite build",
+    "build": "nx build:pckg @arktikum/arktikum-core",
+    "build:pckg": "NODE_ENV=production vite build",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint ."
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "module": "./dist/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@arktikum/gantt-core": ">=0.0.1",
+    "@arktikum/gantt-react": ">=0.0.1",
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@arktikum/gantt-core": "catalog:",
+    "@arktikum/gantt-react": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "5.8.3",
+    "vite": "catalog:",
+    "vite-plugin-checker": "catalog:",
+    "vite-plugin-dts": "catalog:"
+  }
+}

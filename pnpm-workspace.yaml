@@ -1,0 +1,23 @@
+packages:
+  - packages/core
+  - packages/obsidian
+  - apps/*
+
+onlyBuiltDependencies:
+  - esbuild
+  - nx
+
+catalog:
+  'vite': 7.1.5
+  'vite-plugin-dts': 4.5.4
+  'vite-plugin-checker': 0.10.2
+  'vitest': 3.2.4
+  'react': 18.3.1
+  'react-dom': 18.3.1
+  '@arktikum/gantt-core': 0.0.4
+  '@arktikum/gantt-react': 0.0.4
+  '@arktikum/site-components': 0.0.2
+  '@types/node': 24.5.0
+  '@types/react': 18.3.1
+  '@types/react-dom': 18.3.1
+  '@vitejs/plugin-react': 4.5.2
