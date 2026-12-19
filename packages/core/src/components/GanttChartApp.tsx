@@ -16,7 +16,6 @@ export interface GanttChartAppProps {
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
-  showToolbar?: boolean
   unit?: TimeScaleUnit
   zoom?: number
 }

@@ -29,6 +29,8 @@ export function Board({ model, view, settings = DEFAULT_SETTINGS, ...ganttProps 
     return controller
   }, [model])
 
+  const ganttModel = useMemo(() => toGanttModel(model), [model])
+
   if (view === 'kanban') {
     return (
       <Kanban controller={kanban}>
@@ -39,7 +41,7 @@ export function Board({ model, view, settings = DEFAULT_SETTINGS, ...ganttProps 
 
   return (
     <GanttChart
-      model={toGanttModel(model)}
+      model={ganttModel}
       settings={settings}
       {...ganttProps}
     />

@@ -18,14 +18,16 @@ body {
   --pg-bg: #ffffff;
   --pg-surface: #ffffff;
   --pg-border: #e4e4e7;
+  --pg-muted: #f4f4f5;
   --pg-text: #18181b;
-  --pg-text-secondary: #606066;
+  --pg-text-secondary: #71717a;
 }
 
 :root[data-theme='dark'] {
   --pg-bg: #0e0e11;
-  --pg-surface: #1c1c21;
+  --pg-surface: #0e0e11;
   --pg-border: #26262b;
+  --pg-muted: #1b1b20;
   --pg-text: #f4f4f5;
   --pg-text-secondary: #9d9da8;
 }
@@ -34,4 +36,11 @@ body {
 .gantt-view-chart {
   height: 100%;
   width: 100%;
+}
+
+/* Text action button in the header, matching the icon button styling. */
+.headerAction {
+  width: auto;
+  padding: 0 8px;
+  font-size: 12px;
 }

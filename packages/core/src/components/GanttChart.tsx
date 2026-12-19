@@ -15,6 +15,7 @@ const SCROLL_PADDING_DAYS = 3
 export interface GanttChartHandle {
   getUnit(): TimeScaleUnit
   getZoom(): number
+  scrollToToday(): void
   setUnit(unit: TimeScaleUnit): void
   setZoom(zoom: number): void
 }
@@ -26,7 +27,6 @@ export interface GanttChartProps {
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
-  showToolbar?: boolean
   unit?: TimeScaleUnit
   zoom?: number
 }
@@ -38,7 +38,6 @@ export function GanttChart({
   onTaskDragEnd,
   onConnectionCreated,
   onDependenciesRemoved,
-  showToolbar,
   unit,
   zoom,
 }: GanttChartProps) {
@@ -106,6 +105,7 @@ export function GanttChart({
       setUnit: (nextUnit) => controller.setTimeScaleUnit(nextUnit),
       getZoom: () => controller.getTimelineConfig().pixelsPerUnit,
       getUnit: () => controller.getTimelineConfig().unit,
+      scrollToToday: () => controller.scrollToToday(),
     })
 
     return () => onReady?.(null)
@@ -169,7 +169,6 @@ export function GanttChart({
         taskStore={taskStore}
         onConnectionCreated={handleConnectionCreated}
       >
-        {showToolbar !== false && <Gantt.Toolbar />}
         <Gantt.Container>
           <Gantt.Chart>
             <Gantt.TimelineHeader />

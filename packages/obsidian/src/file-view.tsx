@@ -189,7 +189,6 @@ export class GanttFileView extends FileView {
         onTaskDragEnd={this.handleTaskDragEnd}
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}
-        showToolbar={false}
         unit={this.initialUnit}
         zoom={this.initialZoom}
       />
