@@ -1,15 +1,29 @@
-import { DEFAULT_SETTINGS, GanttChart } from '@arktikum/arktikum-core'
-import { Body, Button, FloatingToolbar, FloatingToolbarSection, Header, Layout } from '@arktikum/site-components'
+import type { BoardView } from '@arktikum/arktikum-core/board'
+
+import { Board } from '@arktikum/arktikum-core/board'
+import {
+  Body,
+  Button,
+  Favicon,
+  FloatingToolbar,
+  FloatingToolbarSection,
+  Header,
+  Layout,
+  Switcher,
+  SwitcherItem,
+} from '@arktikum/site-components'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { generateMockData } from './data/mockData.ts'
+import { generateBoardData } from './data/boardData.ts'
 
 import '@arktikum/gantt-react/styles.css'
+import '@arktikum/kanban-react/styles.css'
 import '@arktikum/site-components/styles.css'
 
 export function App() {
+  const [view, setView] = useState<BoardView>('gantt')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
-  const model = useMemo(() => generateMockData(), [])
+  const model = useMemo(() => generateBoardData(), [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -19,13 +33,29 @@ export function App() {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
   }, [])
 
+  const handleViewChange = useCallback((value: string) => {
+    setView(value === 'kanban' ? 'kanban' : 'gantt')
+  }, [])
+
   return (
     <Layout>
-      <Header title="Arktikum" />
+      <Favicon />
+      <Header
+        title="Arktikum"
+        toolbar={
+          <Switcher
+            value={view}
+            onValueChange={handleViewChange}
+          >
+            <SwitcherItem value="gantt">Gantt</SwitcherItem>
+            <SwitcherItem value="kanban">Kanban</SwitcherItem>
+          </Switcher>
+        }
+      />
       <Body>
-        <GanttChart
+        <Board
           model={model}
-          settings={DEFAULT_SETTINGS}
+          view={view}
         />
         <FloatingToolbar>
           <FloatingToolbarSection>

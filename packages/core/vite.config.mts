@@ -24,9 +24,12 @@ export default defineConfig({
   build: {
     sourcemap: true,
     lib: {
-      entry: resolve(process.cwd(), 'src/index.ts'),
+      entry: {
+        index: resolve(process.cwd(), 'src/index.ts'),
+        board: resolve(process.cwd(), 'src/board.ts'),
+      },
       name: 'ArktikumCore',
-      fileName: () => 'index.js',
+      fileName: (_format, entryName) => `${entryName}.js`,
       formats: ['es'],
     },
     rollupOptions: {

@@ -12,9 +12,15 @@ catalogs:
     '@arktikum/gantt-react':
       specifier: 0.0.4
       version: 0.0.4
+    '@arktikum/kanban-core':
+      specifier: 0.0.1
+      version: 0.0.1
+    '@arktikum/kanban-react':
+      specifier: 0.0.1
+      version: 0.0.1
     '@arktikum/site-components':
-      specifier: 0.0.2
-      version: 0.0.2
+      specifier: 0.0.3
+      version: 0.0.3
     '@types/node':
       specifier: 24.5.0
       version: 24.5.0
@@ -107,9 +113,15 @@ importers:
       '@arktikum/gantt-react':
         specifier: 'catalog:'
         version: 0.0.4(@arktikum/gantt-core@0.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@arktikum/kanban-core':
+        specifier: 'catalog:'
+        version: 0.0.1
+      '@arktikum/kanban-react':
+        specifier: 'catalog:'
+        version: 0.0.1(@arktikum/kanban-core@0.0.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/site-components':
         specifier: 'catalog:'
-        version: 0.0.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react:
         specifier: 'catalog:'
         version: 18.3.1
@@ -141,6 +153,12 @@ importers:
       '@arktikum/gantt-react':
         specifier: 'catalog:'
         version: 0.0.4(@arktikum/gantt-core@0.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@arktikum/kanban-core':
+        specifier: 'catalog:'
+        version: 0.0.1
+      '@arktikum/kanban-react':
+        specifier: 'catalog:'
+        version: 0.0.1(@arktikum/kanban-core@0.0.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/node':
         specifier: 'catalog:'
         version: 24.5.0
@@ -215,8 +233,18 @@ packages:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@arktikum/site-components@0.0.2':
-    resolution: {integrity: sha512-KXC/9wOjVjD518rleD8mqrB2+RrV0FAo9lIqhvKXiDdrI+lh/OWKhmlfJN6/3mlHu9ClDBY8l1cl+QsL7S2UtA==}
+  '@arktikum/kanban-core@0.0.1':
+    resolution: {integrity: sha512-lBAcrTHcq7kQRZcOiAyqpYTYk054+aRW3zeYbLr5e/2Pd1dx7ydOvKYJqXItNRqQ4aQ27BVMcfKjVrpAPJnexA==}
+
+  '@arktikum/kanban-react@0.0.1':
+    resolution: {integrity: sha512-e90hjRG18bLZDZdjLbB4ZdnfF/EwBYwbm35ApOo+tp5T1LjEY5yiRSPpFaMkEHym6/3ASyfipiO7qtyv+w3m4A==}
+    peerDependencies:
+      '@arktikum/kanban-core': '>=0.0.1'
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
+
+  '@arktikum/site-components@0.0.3':
+    resolution: {integrity: sha512-CrG5GN5Kwk1StIOS2nF7HLLvy0JEqhTuD+i/o86vMKliiB6bmCRZJu5+dOgZODTCRUx/5twdYb5pz1D0GTmJoA==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
@@ -3563,7 +3591,15 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@arktikum/site-components@0.0.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@arktikum/kanban-core@0.0.1': {}
+
+  '@arktikum/kanban-react@0.0.1(@arktikum/kanban-core@0.0.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      '@arktikum/kanban-core': 0.0.1
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
+
+  '@arktikum/site-components@0.0.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)

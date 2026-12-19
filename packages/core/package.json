@@ -38,6 +38,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./board": {
+      "types": "./dist/board.d.ts",
+      "import": "./dist/board.js",
+      "default": "./dist/board.js"
     }
   },
   "files": [
@@ -49,12 +54,16 @@
   "peerDependencies": {
     "@arktikum/gantt-core": ">=0.0.1",
     "@arktikum/gantt-react": ">=0.0.1",
+    "@arktikum/kanban-core": ">=0.0.1",
+    "@arktikum/kanban-react": ">=0.0.1",
     "react": ">=18.0.0",
     "react-dom": ">=18.0.0"
   },
   "devDependencies": {
     "@arktikum/gantt-core": "catalog:",
     "@arktikum/gantt-react": "catalog:",
+    "@arktikum/kanban-core": "catalog:",
+    "@arktikum/kanban-react": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
