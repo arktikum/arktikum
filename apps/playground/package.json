@@ -17,7 +17,8 @@
     "@arktikum/gantt-react": "catalog:",
     "@arktikum/kanban-core": "catalog:",
     "@arktikum/kanban-react": "catalog:",
-    "@arktikum/site-components": "catalog:",
+    "@arktikum/components-react": "catalog:",
+    "@arktikum/components-site": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

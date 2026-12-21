@@ -29,6 +29,10 @@ export interface GanttChartProps {
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   unit?: TimeScaleUnit
   zoom?: number
+  gap?: number
+  taskListCollapsed?: boolean
+  taskListWidth?: number
+  onTaskListWidthChange?: (width: number) => void
 }
 
 export function GanttChart({
@@ -40,6 +44,10 @@ export function GanttChart({
   onDependenciesRemoved,
   unit,
   zoom,
+  gap,
+  taskListCollapsed,
+  taskListWidth,
+  onTaskListWidthChange,
 }: GanttChartProps) {
   const { controller, dependencyGraph, taskStore } = useMemo(() => {
     const taskStore = new TaskStore()
@@ -154,10 +162,14 @@ export function GanttChart({
     [dependencyGraph, onConnectionCreated]
   )
 
+  const listWidth = taskListWidth ?? settings.listWidth
+
   const cssVars = {
-    '--gantt-task-list-width': `${settings.listWidth}px`,
     '--gantt-row-height': `${settings.rowHeight}px`,
   } as CSSProperties
+
+  const taskListControlled = taskListCollapsed !== undefined
+  const showTaskList = !taskListControlled || !taskListCollapsed
 
   return (
     <div
@@ -167,9 +179,18 @@ export function GanttChart({
       <Gantt
         controller={controller}
         taskStore={taskStore}
+        taskListCollapsible={!taskListControlled}
+        defaultTaskListCollapsed={true}
         onConnectionCreated={handleConnectionCreated}
       >
-        <Gantt.Container>
+        <Gantt.Container gap={gap}>
+          {showTaskList && (
+            <Gantt.TaskList
+              variant={'island'}
+              width={listWidth}
+              onWidthChange={onTaskListWidthChange}
+            />
+          )}
           <Gantt.Chart>
             <Gantt.TimelineHeader />
             <Gantt.ScrollContainer>

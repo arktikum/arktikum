@@ -43,7 +43,8 @@
       "types": "./dist/board.d.ts",
       "import": "./dist/board.js",
       "default": "./dist/board.js"
-    }
+    },
+    "./styles.css": "./dist/styles.css"
   },
   "files": [
     "dist"
@@ -52,6 +53,7 @@
     "access": "public"
   },
   "peerDependencies": {
+    "@arktikum/components-react": ">=0.0.1",
     "@arktikum/gantt-core": ">=0.0.1",
     "@arktikum/gantt-react": ">=0.0.1",
     "@arktikum/kanban-core": ">=0.0.1",
@@ -60,6 +62,7 @@
     "react-dom": ">=18.0.0"
   },
   "devDependencies": {
+    "@arktikum/components-react": "catalog:",
     "@arktikum/gantt-core": "catalog:",
     "@arktikum/gantt-react": "catalog:",
     "@arktikum/kanban-core": "catalog:",

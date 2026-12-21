@@ -13,7 +13,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Playground theme tokens consumed by @arktikum/site-components. */
+/* Playground theme tokens consumed by @arktikum/components-site. */
 :root {
   --pg-bg: #ffffff;
   --pg-surface: #ffffff;
@@ -36,11 +36,4 @@ body {
 .gantt-view-chart {
   height: 100%;
   width: 100%;
-}
-
-/* Text action button in the header, matching the icon button styling. */
-.headerAction {
-  width: auto;
-  padding: 0 8px;
-  font-size: 12px;
 }

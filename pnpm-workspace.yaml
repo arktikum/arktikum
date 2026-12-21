@@ -14,11 +14,12 @@ catalog:
   'vitest': 3.2.4
   'react': 18.3.1
   'react-dom': 18.3.1
-  '@arktikum/gantt-core': 0.0.4
-  '@arktikum/gantt-react': 0.0.4
-  '@arktikum/kanban-core': 0.0.1
-  '@arktikum/kanban-react': 0.0.1
-  '@arktikum/site-components': 0.0.3
+  '@arktikum/gantt-core': 0.0.8
+  '@arktikum/gantt-react': 0.0.10
+  '@arktikum/kanban-core': 0.0.2
+  '@arktikum/kanban-react': 0.0.4
+  '@arktikum/components-site': 0.0.5
+  '@arktikum/components-react': 0.0.3
   '@types/node': 24.5.0
   '@types/react': 18.3.1
   '@types/react-dom': 18.3.1

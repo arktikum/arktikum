@@ -6,8 +6,8 @@
  * model directly.
  */
 
-export { GanttChart, GanttChartApp } from './components/index.ts'
-export type { GanttChartAppProps, GanttChartHandle, GanttChartProps } from './components/index.ts'
+export { GanttChart, GanttChartApp, KanbanChart } from './components/index.ts'
+export type { GanttChartAppProps, GanttChartHandle, GanttChartProps, KanbanChartProps } from './components/index.ts'
 
 export { DEFAULT_SETTINGS, TIME_SCALE_UNITS } from './settings.ts'
 export type { GanttSettings } from './settings.ts'
