@@ -201,6 +201,7 @@ export function GanttChart({
         <Gantt.Container gap={gap}>
           {showTaskList && (
             <Gantt.TaskList
+              title={""}
               variant={'island'}
               width={listWidth}
               onWidthChange={onTaskListWidthChange}

@@ -35,13 +35,12 @@
 .gantt-file-view .evk-kanban {
   --ark-surface: var(--background-primary);
   --ark-list-bg: var(--background-secondary);
-  --ark-list-border: var(--gantt-border);
+  --ark-list-border: var(--color-base-25);
   --ark-list-row-selected: var(--nav-item-background-active);
 
   --gantt-bg: var(--background-primary);
   --gantt-font-family: var(--font-interface);
   --gantt-font-size: var(--font-ui-small);
-  /*--gantt-list-bg: var(--ark-list-bg);*/
   --gantt-grid-line: var(--gantt-border);
 
   --kanban-bg: var(--background-primary);
