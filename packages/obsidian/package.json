@@ -11,6 +11,7 @@
     "dev:pckg": "vite build --watch",
     "build": "nx build:pckg @arktikum/arktikum-obsidian",
     "build:pckg": "vite build",
+    "test:pckg": "vitest run",
     "check": "tsc --noEmit",
     "lint": "eslint . --fix",
     "lint:check": "eslint ."
@@ -30,6 +31,8 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "obsidian": "^1.16.0",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "^2.9.1"
   }
 }

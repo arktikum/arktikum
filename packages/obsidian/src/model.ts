@@ -1,11 +1,13 @@
-import type { GanttFileMeta, TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
+import type { GanttFileMeta } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
-import type { DependencyType, IDependencyInput, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { DependencyType, IDependencyInput } from '@arktikum/gantt-core'
 import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 import type { Vault } from 'obsidian'
 
 import { addTime, parseDate } from '@arktikum/arktikum-core'
-import { parseYaml, TFile, TFolder } from 'obsidian'
+import { TFile, TFolder } from 'obsidian'
+
+import { parseTaskMeta } from './persistence/task.ts'
 
 interface PendingDependency {
   predecessorRef: string
@@ -101,7 +103,16 @@ export async function buildBoardModel(vault: Vault, folderPath: string): Promise
     } else if (type === 'milestone') {
       tasks.push({ id, name, type: 'milestone', startDate: start, parentId, columnId })
     } else {
-      tasks.push({ id, name, type: 'task', startDate: start, endDate: end, progress: meta.progress ?? 0, parentId, columnId })
+      tasks.push({
+        id,
+        name,
+        type: 'task',
+        startDate: start,
+        endDate: end,
+        progress: meta.progress ?? 0,
+        parentId,
+        columnId,
+      })
     }
 
     for (const dependency of meta.depends ?? meta.dependencies ?? []) {
@@ -130,41 +141,6 @@ export async function buildBoardModel(vault: Vault, folderPath: string): Promise
 
   const { start, end } = computeTimelineRange(tasks)
   return { name: projectName, columns, tasks, dependencies, start, end }
-}
-
-export function parseTaskMeta(content: string, basename: string): TaskMeta {
-  const yaml = extractFrontmatter(content)
-  if (yaml === null) {
-    return { name: basename }
-  }
-
-  const parsed = parseYaml(yaml) as Record<string, unknown> | null
-  if (!parsed || typeof parsed !== 'object') {
-    return { name: basename }
-  }
-
-  return {
-    name: asString(parsed['name']) ?? basename,
-    start: asString(parsed['start']),
-    end: asString(parsed['end']),
-    progress: asNumber(parsed['progress']),
-    type: asTaskType(parsed['type']),
-    depends: parseDependencyRefs(parsed['depends'] ?? parsed['dependencies']),
-    dependencies: undefined,
-  }
-}
-
-function extractFrontmatter(content: string): string | null {
-  if (!/^---\r?\n/.test(content)) {
-    return null
-  }
-
-  const end = content.indexOf('\n---', 3)
-  if (end === -1) {
-    return null
-  }
-
-  return content.slice(content.indexOf('\n') + 1, end).trim()
 }
 
 function computeTimelineRange(tasks: readonly BoardTaskInput[]): { end?: Date; start?: Date } {
@@ -205,96 +181,6 @@ function resolveFolder(vault: Vault, path: string): TFolder {
     return folder
   }
   throw new Error(`Folder not found: ${path}`)
-}
-
-function asString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
-}
-
-function asNumber(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return Math.max(0, Math.min(100, value))
-  }
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : undefined
-  }
-  return undefined
-}
-
-function asTaskType(value: unknown): TaskMeta['type'] {
-  if (value === 'task' || value === 'milestone' || value === 'summary') {
-    return value
-  }
-  return undefined
-}
-
-function asStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.map((item) => String(item)).filter((item) => item.trim() !== '')
-  }
-  const single = asString(value)
-  return single !== undefined ? [single] : []
-}
-
-function asZoom(value: unknown): number | undefined {
-  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
-    return value
-  }
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined
-  }
-  return undefined
-}
-
-function asTimeScaleUnit(value: unknown): TimeScaleUnit | undefined {
-  if (typeof value === 'string') {
-    const lower = value.toLowerCase() as TimeScaleUnit
-    if ((['hour', 'day', 'week', 'month', 'quarter', 'year'] as readonly string[]).includes(lower)) {
-      return lower
-    }
-  }
-  return undefined
-}
-
-function parseDependencyRefs(value: unknown): TaskDependency[] {
-  return asStringArray(value)
-    .map(parseDependencyRef)
-    .filter((dependency) => dependency.name !== '')
-}
-
-function parseDependencyRef(value: string): TaskDependency {
-  const match = /^\s*(.+?)\s*(?:\[\s*(FS|SS|FF|SF)\s*\])?\s*$/i.exec(value)
-  if (!match) {
-    return { name: value.trim(), type: 'FS', lag: 0 }
-  }
-  return {
-    name: (match[1] ?? '').trim(),
-    type: (match[2]?.toUpperCase() as DependencyType | undefined) ?? 'FS',
-    lag: 0,
-  }
-}
-
-/**
- * Parses the frontmatter of a `.gantt` marker file.
- */
-export function parseGanttFileMeta(content: string): GanttFileMeta {
-  const yaml = extractFrontmatter(content)
-  if (yaml === null) {
-    return {}
-  }
-
-  const parsed = parseYaml(yaml) as Record<string, unknown> | null
-  if (!parsed || typeof parsed !== 'object') {
-    return {}
-  }
-
-  return {
-    folder: asString(parsed['folder']),
-    zoom: asZoom(parsed['zoom']),
-    unit: asTimeScaleUnit(parsed['unit']),
-  }
 }
 
 /**

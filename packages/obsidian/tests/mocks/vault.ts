@@ -1,0 +1,35 @@
+import type { App, TFile } from 'obsidian'
+
+import { parse, stringify } from 'yaml'
+
+const BODY = 'Some text\n'
+
+export function withFrontmatter(...lines: string[]): string {
+  return `---\n${lines.join('\n')}\n---\n${BODY}`
+}
+
+/** An in-memory vault with a single file. */
+export function createVault(fileName: string, initialContent: string) {
+  let content = initialContent
+
+  const file = { extension: fileName.split('.').pop() } as TFile
+
+  const app = {
+    vault: {
+      read: async () => content,
+      modify: async (_file: TFile, newContent: string) => {
+        content = newContent
+      },
+    },
+    fileManager: {
+      processFrontMatter: async (_file: TFile, update: (frontmatter: unknown) => void) => {
+        const [, yaml = '', body = ''] = content.split('---\n')
+        const frontmatter: unknown = parse(yaml)
+        update(frontmatter)
+        content = `---\n${stringify(frontmatter)}---\n${body}`
+      },
+    },
+  } as unknown as App
+
+  return { app, file, readContent: () => content }
+}

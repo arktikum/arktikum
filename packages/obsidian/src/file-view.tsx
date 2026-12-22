@@ -1,17 +1,19 @@
 import type { GanttChartHandle } from '@arktikum/arktikum-core'
 import type { BoardModel } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
-import type { App, WorkspaceLeaf } from 'obsidian'
+import type { WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
 import { BoardApp, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
-import { FileView, Menu, Notice, parseYaml, setIcon, stringifyYaml, TFile } from 'obsidian'
+import { FileView, Menu, Notice, setIcon, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
 import type ArktikumGanttPlugin from './main'
 
-import { buildBoardModel, parseGanttFileMeta, resolveProjectFolder } from './model'
-import { syncDependency, syncDependencyRemoval, syncTaskDates } from './sync'
+import { buildBoardModel, resolveProjectFolder } from './model'
+import { parseGanttFileMeta } from './persistence/project.ts'
+import { ProjectRepository } from './store/projectRepository.ts'
+import { TaskRepository } from './store/taskRepository.ts'
 
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
 
@@ -25,6 +27,9 @@ const UNIT_LABELS: Record<TimeScaleUnit, string> = {
 }
 
 export class GanttFileView extends FileView {
+  private readonly projectRepository: ProjectRepository
+  private readonly taskRepository: TaskRepository
+
   private root: Root | null = null
   private projectPath: string | null = null
   private initialZoom: number | undefined
@@ -39,6 +44,8 @@ export class GanttFileView extends FileView {
     private readonly plugin: ArktikumGanttPlugin
   ) {
     super(leaf)
+    this.taskRepository = new TaskRepository(this.plugin.app)
+    this.projectRepository = new ProjectRepository(this.plugin.app)
   }
 
   getViewType(): string {
@@ -91,7 +98,7 @@ export class GanttFileView extends FileView {
   }
 
   private readonly handleTaskDragEnd = (taskId: TaskId, startDate: Date, endDate: Date): void => {
-    void syncTaskDates(this.plugin.app, taskId, startDate, endDate)
+    this.notifyOnError(this.taskRepository.setTaskDates(taskId, startDate, endDate), 'dates')
   }
 
   private readonly handleConnectionCreated = (
@@ -99,13 +106,23 @@ export class GanttFileView extends FileView {
     successorId: TaskId,
     type: DependencyType
   ): void => {
-    void syncDependency(this.plugin.app, predecessorId, successorId, type)
+    this.notifyOnError(this.taskRepository.setDependency(predecessorId, successorId, type), 'dependency')
   }
 
   private readonly handleDependenciesRemoved = (dependencies: readonly IDependency[]): void => {
     for (const dependency of dependencies) {
-      void syncDependencyRemoval(this.plugin.app, dependency.predecessorId, dependency.successorId)
+      this.notifyOnError(
+        this.taskRepository.removeDependency(dependency.predecessorId, dependency.successorId),
+        'dependency removal'
+      )
     }
+  }
+
+  private notifyOnError(save: Promise<void>, what: string): void {
+    save.catch((error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error)
+      new Notice(`Gantt: failed to save ${what} — ${reason}`)
+    })
   }
 
   private readonly loadModel = (path: string): Promise<BoardModel> => {
@@ -129,7 +146,9 @@ export class GanttFileView extends FileView {
     const current = this.chartHandle?.getZoom() ?? this.initialZoom ?? this.plugin.settings.defaultZoom
     const next = Math.max(5, Math.min(200, Math.round(current * factor)))
     this.chartHandle?.setZoom(next)
-    void this.saveOption('zoom', next)
+    if (this.file) {
+      this.notifyOnError(this.projectRepository.setZoom(this.file, next), 'zoom')
+    }
   }
 
   private openScaleMenu(evt: MouseEvent): void {
@@ -142,7 +161,9 @@ export class GanttFileView extends FileView {
           .setIcon(`gantt-scale-${unit}`)
           .onClick(() => {
             this.chartHandle?.setUnit(unit)
-            void this.saveOption('unit', unit)
+            if (this.file) {
+              this.notifyOnError(this.projectRepository.setUnit(this.file, unit), 'time scale')
+            }
             this.updateScaleIcon()
           })
       })
@@ -155,21 +176,6 @@ export class GanttFileView extends FileView {
     const unit = this.chartHandle?.getUnit() ?? this.initialUnit ?? this.plugin.settings.defaultUnit
     if (this.scaleActionEl) {
       setIcon(this.scaleActionEl, `gantt-scale-${unit}`)
-    }
-  }
-
-  private async saveOption(key: 'zoom' | 'unit', value: number | TimeScaleUnit): Promise<void> {
-    const file = this.file
-    if (!file) {
-      return
-    }
-
-    try {
-      await updateFileFrontmatter(this.plugin.app, file, (frontmatter) => {
-        frontmatter[key] = value
-      })
-    } catch (error) {
-      new Notice(`Gantt: failed to save ${key} — ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 
@@ -195,42 +201,4 @@ export class GanttFileView extends FileView {
       />
     )
   }
-}
-
-async function updateFileFrontmatter(
-  app: App,
-  file: TFile,
-  mutate: (frontmatter: Record<string, unknown>) => void
-): Promise<void> {
-  if (file.extension === 'md') {
-    await app.fileManager.processFrontMatter(file, mutate)
-    return
-  }
-
-  const content = await app.vault.read(file)
-  const { body, frontmatter, hasFrontmatter } = splitFrontmatter(content)
-  const parsed = hasFrontmatter ? ((parseYaml(frontmatter) as Record<string, unknown> | null) ?? {}) : {}
-  mutate(parsed)
-
-  const yaml = stringifyYaml(parsed).trim()
-  const next = `---\n${yaml}\n---\n${body}`
-  await app.vault.modify(file, next)
-}
-
-function splitFrontmatter(content: string): { body: string; frontmatter: string; hasFrontmatter: boolean } {
-  if (!/^---\r?\n/.test(content)) {
-    return { body: content, frontmatter: '', hasFrontmatter: false }
-  }
-
-  const firstLineEnd = content.indexOf('\n')
-  const closingStart = content.indexOf('\n---', 3)
-  if (closingStart === -1) {
-    return { body: content, frontmatter: '', hasFrontmatter: false }
-  }
-
-  const frontmatter = content.slice(firstLineEnd + 1, closingStart).trim()
-  const closingEnd = content.indexOf('\n', closingStart + 1)
-  const body = closingEnd === -1 ? '' : content.slice(closingEnd + 1)
-
-  return { body, frontmatter, hasFrontmatter: true }
 }
