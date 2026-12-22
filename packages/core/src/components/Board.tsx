@@ -1,7 +1,7 @@
 import type { TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
-import { Button, CollapseIcon, ExpandIcon, IconButton, Switcher, SwitcherItem } from '@arktikum/components-react'
+import { Button, CollapseIcon, ExpandIcon, IconButton, Separator, Switcher, SwitcherItem } from '@arktikum/components-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
@@ -141,6 +141,7 @@ export function Board({
         >
           {sidebarCollapsed ? <ExpandIcon /> : <CollapseIcon />}
         </IconButton>
+        <Separator/>
         <Switcher
           size={'small'}
           value={view}

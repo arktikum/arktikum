@@ -9,5 +9,11 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
+    server: {
+      deps: {
+        // These packages import CSS, which Node cannot load on its own.
+        inline: [/@arktikum\//],
+      },
+    },
   },
 })

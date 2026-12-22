@@ -21,7 +21,7 @@ interface PendingDependency {
 /**
  * Builds the board model for a project folder.
  *
- * Every folder becomes a summary task, every markdown file becomes a task
+ * Every subfolder becomes a summary task (the project folder itself is not shown), every markdown file becomes a task
  * (or milestone) driven by its frontmatter. The Kanban column comes from the
  * task's category; tasks without one are unassigned and shown in the sidebar.
  * Typed dependencies come from task frontmatter.
@@ -41,12 +41,13 @@ export async function buildBoardModel(
   const basenameToId = new Map<string, string>()
   const folderNameToId = new Map<string, string>()
 
-  const collectFolder = async (current: TFolder, parentId: string | null, isRoot: boolean): Promise<void> => {
-    const folderId = current.path
-    const folderName = isRoot ? projectName : current.name
-    folderNameToId.set(folderName.toLowerCase(), folderId)
-    tasks.push({ id: folderId, name: folderName, type: 'summary', parentId })
+  const collectFolder = async (current: TFolder, parentId: string | null): Promise<void> => {
+    folderNameToId.set(current.name.toLowerCase(), current.path)
+    tasks.push({ id: current.path, name: current.name, type: 'summary', parentId })
+    await collectChildren(current, current.path)
+  }
 
+  const collectChildren = async (current: TFolder, parentId: string | null): Promise<void> => {
     const subfolders: TFolder[] = []
     const files: TFile[] = []
     for (const child of current.children) {
@@ -59,14 +60,14 @@ export async function buildBoardModel(
 
     for (const child of sortByTaskOrder([...subfolders, ...files], order, folder.path)) {
       if (child instanceof TFolder) {
-        await collectFolder(child, folderId, false)
+        await collectFolder(child, parentId)
       } else {
-        await collectFile(child, folderId)
+        await collectFile(child, parentId)
       }
     }
   }
 
-  const collectFile = async (file: TFile, parentId: string): Promise<void> => {
+  const collectFile = async (file: TFile, parentId: string | null): Promise<void> => {
     const content = await vault.cachedRead(file)
     const meta = parseTaskMeta(content, file.basename)
 
@@ -108,7 +109,7 @@ export async function buildBoardModel(
     }
   }
 
-  await collectFolder(folder, null, true)
+  await collectChildren(folder, null)
 
   const resolveRef = (ref: string): string | undefined =>
     nameToId.get(ref.toLowerCase()) ?? basenameToId.get(ref.toLowerCase()) ?? folderNameToId.get(ref.toLowerCase())
