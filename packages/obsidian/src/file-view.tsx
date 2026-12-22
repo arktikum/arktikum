@@ -37,6 +37,7 @@ export class GanttFileView extends FileView {
   private initialZoom: number | undefined
   private initialUnit: TimeScaleUnit | undefined
   private taskOrder: string[] = []
+  private kanbanOrder: string[] = []
 
   private chartHandle: GanttChartHandle | null = null
   private scaleActionEl: HTMLElement | null = null
@@ -79,6 +80,7 @@ export class GanttFileView extends FileView {
     this.initialZoom = meta.zoom
     this.initialUnit = meta.unit
     this.taskOrder = meta.order ?? []
+    this.kanbanOrder = meta.kanbanOrder ?? []
     this.updateScaleIcon()
     this.render()
   }
@@ -140,6 +142,13 @@ export class GanttFileView extends FileView {
     this.notifyOnError(this.taskRepository.setCategory(taskId, columnId), 'category')
   }
 
+  private readonly handleKanbanOrderChanged = (order: readonly TaskId[]): void => {
+    if (this.file) {
+      this.kanbanOrder = toTaskOrder(order.map(String), this.projectPath ?? '')
+      this.notifyOnError(this.projectRepository.setKanbanOrder(this.file, this.kanbanOrder), 'Kanban order')
+    }
+  }
+
   private notifyOnError(save: Promise<void>, what: string): void {
     save.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -148,7 +157,7 @@ export class GanttFileView extends FileView {
   }
 
   private readonly loadModel = (path: string): Promise<BoardModel> => {
-    return buildBoardModel(this.plugin.app.vault, path, this.taskOrder)
+    return buildBoardModel(this.plugin.app.vault, path, this.taskOrder, this.kanbanOrder)
   }
 
   private ensureToolbarActions(): void {
@@ -220,6 +229,7 @@ export class GanttFileView extends FileView {
         onDependenciesRemoved={this.handleDependenciesRemoved}
         onTaskMoved={this.handleTaskMoved}
         onTaskColumnChanged={this.handleTaskColumnChanged}
+        onKanbanOrderChanged={this.handleKanbanOrderChanged}
         unit={this.initialUnit}
         zoom={this.initialZoom}
       />

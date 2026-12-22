@@ -1,4 +1,4 @@
-import type { IDependencyInput, ITaskInput } from '@arktikum/gantt-core'
+import type { IDependencyInput, ITaskInput, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 
 /**
@@ -14,6 +14,8 @@ export interface BoardModel {
   columns: ITaskCategory[]
   tasks: BoardTaskInput[]
   dependencies?: IDependencyInput[]
+  /** Kanban cards from top to bottom. One list for all columns. */
+  kanbanOrder?: readonly TaskId[]
   start?: Date
   end?: Date
 }

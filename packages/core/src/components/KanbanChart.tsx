@@ -8,6 +8,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { GanttSettings } from '../settings.ts'
 import type { BoardModel } from '../types/board.ts'
 
+import { getKanbanOrder, sortByKanbanOrder } from '../kanbanOrder.ts'
+
 export interface KanbanChartProps {
   model: BoardModel
   settings: GanttSettings
@@ -17,6 +19,7 @@ export interface KanbanChartProps {
   onSidebarWidthChange?: (width: number) => void
   /** Not called when a card is moved inside its column. */
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
+  onKanbanOrderChanged?: (order: readonly TaskId[]) => void
 }
 
 export function KanbanChart({
@@ -27,11 +30,12 @@ export function KanbanChart({
   sidebarWidth,
   onSidebarWidthChange,
   onTaskColumnChanged,
+  onKanbanOrderChanged,
 }: KanbanChartProps) {
   const controller = useMemo(() => {
     const kanban = createKanban({ columns: model.columns })
 
-    for (const task of model.tasks) {
+    for (const task of sortByKanbanOrder(model.tasks, model.kanbanOrder ?? [])) {
       if (task.type === 'summary') {
         continue
       }
@@ -58,6 +62,17 @@ export function KanbanChart({
       onTaskColumnChangedRef.current?.(taskId, columnId)
     })
   }, [controller, model])
+
+  const onKanbanOrderChangedRef = useRef(onKanbanOrderChanged)
+
+  useEffect(() => {
+    onKanbanOrderChangedRef.current = onKanbanOrderChanged
+  }, [onKanbanOrderChanged])
+
+  useEffect(
+    () => controller.on('tasks:moved', () => onKanbanOrderChangedRef.current?.(getKanbanOrder(controller))),
+    [controller]
+  )
 
   const listWidth = sidebarWidth ?? settings.listWidth
 

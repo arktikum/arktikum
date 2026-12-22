@@ -37,6 +37,7 @@ export interface BoardProps extends Omit<GanttChartProps, 'model' | 'settings' |
   view?: BoardView
   onViewChange?: (view: BoardView) => void
   onTaskColumnChanged?: KanbanChartProps['onTaskColumnChanged']
+  onKanbanOrderChanged?: KanbanChartProps['onKanbanOrderChanged']
 }
 
 export function Board({
@@ -46,6 +47,7 @@ export function Board({
   view: viewProp,
   onViewChange,
   onTaskColumnChanged,
+  onKanbanOrderChanged,
   ...ganttProps
 }: BoardProps) {
   const { onReady, onTaskMoved, ...chartProps } = ganttProps
@@ -56,15 +58,15 @@ export function Board({
 
   const view = viewProp ?? internalView
 
-  // The model's tasks with the user's moves applied.
-  const latestRef = useRef({ model, tasks: model.tasks })
+  // The model's tasks and Kanban order with the user's moves applied.
+  const latestRef = useRef({ model, tasks: model.tasks, kanbanOrder: model.kanbanOrder })
 
   // Recomputed on view change, because the next view is built from the model and has to include the moves.
   const currentModel = useMemo(() => {
     if (latestRef.current.model !== model) {
-      latestRef.current = { model, tasks: model.tasks }
+      latestRef.current = { model, tasks: model.tasks, kanbanOrder: model.kanbanOrder }
     }
-    return { ...model, tasks: latestRef.current.tasks }
+    return { ...model, tasks: latestRef.current.tasks, kanbanOrder: latestRef.current.kanbanOrder }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, view])
 
@@ -89,6 +91,14 @@ export function Board({
       onTaskColumnChanged?.(taskId, columnId)
     },
     [onTaskColumnChanged]
+  )
+
+  const handleKanbanOrderChanged = useCallback(
+    (order: readonly TaskId[]) => {
+      latestRef.current.kanbanOrder = order
+      onKanbanOrderChanged?.(order)
+    },
+    [onKanbanOrderChanged]
   )
 
   const handleViewChange = useCallback(
@@ -183,6 +193,7 @@ export function Board({
             sidebarWidth={sidebarWidth}
             onSidebarWidthChange={setSidebarWidth}
             onTaskColumnChanged={handleTaskColumnChanged}
+            onKanbanOrderChanged={handleKanbanOrderChanged}
           />
         ) : (
           <GanttChart

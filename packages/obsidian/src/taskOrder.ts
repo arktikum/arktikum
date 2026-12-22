@@ -4,6 +4,12 @@ export function toTaskOrder(paths: readonly string[], projectPath: string): stri
   return paths.filter((path) => path !== '/' && path.startsWith(prefix)).map((path) => path.slice(prefix.length))
 }
 
+/** The reverse of `toTaskOrder`. */
+export function toVaultPaths(order: readonly string[], projectPath: string): string[] {
+  const prefix = toPrefix(projectPath)
+  return order.map((path) => prefix + path)
+}
+
 /** Items missing from the order keep their relative order and go last. */
 export function sortByTaskOrder<T extends { path: string }>(
   items: readonly T[],

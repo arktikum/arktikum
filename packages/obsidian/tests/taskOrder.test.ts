@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'vitest'
 
-import { sortByTaskOrder, toTaskOrder } from '../src/taskOrder.ts'
+import { sortByTaskOrder, toTaskOrder, toVaultPaths } from '../src/taskOrder.ts'
 
 describe('toTaskOrder', () => {
   it('makes paths relative to the project folder', () => {
@@ -12,6 +12,14 @@ describe('toTaskOrder', () => {
 
   it('works when the project is the whole vault', () => {
     assert.deepEqual(toTaskOrder(['/', 'Design', 'Plan.md'], ''), ['Design', 'Plan.md'])
+  })
+})
+
+describe('toVaultPaths', () => {
+  it('restores the paths saved by toTaskOrder', () => {
+    const paths = ['Work/Plan.md', 'Work/Design/Mockups.md']
+
+    assert.deepEqual(toVaultPaths(toTaskOrder(paths, 'Work'), 'Work'), paths)
   })
 })
 

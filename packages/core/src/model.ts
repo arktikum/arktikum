@@ -23,6 +23,8 @@ export interface GanttFileMeta {
   unit?: TimeScaleUnit
   /** Paths relative to the project folder, from top to bottom. */
   order?: string[]
+  /** Kanban cards from top to bottom, as paths relative to the project folder. One list for all columns. */
+  kanbanOrder?: string[]
 }
 
 export interface ProjectModel {

@@ -18,4 +18,8 @@ export class ProjectRepository {
   async setTaskOrder(file: TFile, order: string[]): Promise<void> {
     await updateGanttFileMeta(this._app, file, () => ({ order }))
   }
+
+  async setKanbanOrder(file: TFile, kanbanOrder: string[]): Promise<void> {
+    await updateGanttFileMeta(this._app, file, () => ({ kanbanOrder }))
+  }
 }

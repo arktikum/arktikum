@@ -9,7 +9,7 @@ import { TFile, TFolder } from 'obsidian'
 
 import { parseTaskMeta } from './persistence/task.ts'
 import { TASK_CATEGORIES } from './taskCategories.ts'
-import { sortByTaskOrder } from './taskOrder.ts'
+import { sortByTaskOrder, toVaultPaths } from './taskOrder.ts'
 
 interface PendingDependency {
   predecessorRef: string
@@ -29,7 +29,8 @@ interface PendingDependency {
 export async function buildBoardModel(
   vault: Vault,
   folderPath: string,
-  order: readonly string[] = []
+  order: readonly string[] = [],
+  kanbanOrder: readonly string[] = []
 ): Promise<BoardModel> {
   const folder = resolveFolder(vault, folderPath)
   const projectName = folder.path === vault.getRoot().path ? vault.getName() : folder.name
@@ -122,7 +123,15 @@ export async function buildBoardModel(
   }
 
   const { start, end } = computeTimelineRange(tasks)
-  return { name: projectName, columns: TASK_CATEGORIES, tasks, dependencies, start, end }
+  return {
+    name: projectName,
+    columns: TASK_CATEGORIES,
+    tasks,
+    dependencies,
+    kanbanOrder: toVaultPaths(kanbanOrder, folder.path),
+    start,
+    end,
+  }
 }
 
 function computeTimelineRange(tasks: readonly BoardTaskInput[]): { end?: Date; start?: Date } {

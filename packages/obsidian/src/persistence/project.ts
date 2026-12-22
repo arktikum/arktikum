@@ -38,6 +38,7 @@ export function parseGanttFileMetaFromRecord(value: Record<string, unknown>): Ga
     zoom: parseZoom(value['zoom']),
     unit: parseTimeScaleUnit(value['unit']),
     order: asStringArray(value['order']),
+    kanbanOrder: asStringArray(value['kanbanOrder']),
   }
 }
 

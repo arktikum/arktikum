@@ -36,4 +36,15 @@ describe('ProjectRepository', () => {
       withFrontmatter('zoom: 40', 'tags: work', 'order:', '  - Design', '  - Design/Mockups.md')
     )
   })
+
+  it('saves Kanban order separately from task order', async () => {
+    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('order:', '  - a.md', '  - b.md'))
+
+    await new ProjectRepository(app).setKanbanOrder(file, ['b.md', 'a.md'])
+
+    assert.equal(
+      readContent(),
+      withFrontmatter('order:', '  - a.md', '  - b.md', 'kanbanOrder:', '  - b.md', '  - a.md')
+    )
+  })
 })
