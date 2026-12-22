@@ -8,6 +8,7 @@ import { addTime, parseDate } from '@arktikum/arktikum-core'
 import { TFile, TFolder } from 'obsidian'
 
 import { parseTaskMeta } from './persistence/task.ts'
+import { sortByTaskOrder } from './taskOrder.ts'
 
 interface PendingDependency {
   predecessorRef: string
@@ -28,7 +29,11 @@ const COLUMN_COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#
  * columns; files directly in the project root land in the "Unassigned" column.
  * Typed dependencies come from task frontmatter.
  */
-export async function buildBoardModel(vault: Vault, folderPath: string): Promise<BoardModel> {
+export async function buildBoardModel(
+  vault: Vault,
+  folderPath: string,
+  order: readonly string[] = []
+): Promise<BoardModel> {
   const folder = resolveFolder(vault, folderPath)
   const projectName = folder.path === vault.getRoot().path ? vault.getName() : folder.name
 
@@ -67,20 +72,20 @@ export async function buildBoardModel(vault: Vault, folderPath: string): Promise
       }
     }
 
-    for (const child of subfolders) {
-      const childColumnId = isRoot ? child.path : columnId
-      if (isRoot) {
-        registerColumn(child.path, child.name)
-      }
-      await collectFolder(child, folderId, false, childColumnId)
-    }
-
-    for (const file of files) {
-      const fileColumnId = (isRoot ? UNASSIGNED_COLUMN_ID : columnId) ?? UNASSIGNED_COLUMN_ID
-      if (fileColumnId === UNASSIGNED_COLUMN_ID) {
+    // Columns are registered before sorting, so the task order doesn't affect the Kanban columns.
+    if (isRoot) {
+      subfolders.forEach((child) => registerColumn(child.path, child.name))
+      if (files.length > 0) {
         registerColumn(UNASSIGNED_COLUMN_ID, 'Unassigned')
       }
-      await collectFile(file, folderId, fileColumnId)
+    }
+
+    for (const child of sortByTaskOrder([...subfolders, ...files], order, folder.path)) {
+      if (child instanceof TFolder) {
+        await collectFolder(child, folderId, false, isRoot ? child.path : columnId)
+      } else {
+        await collectFile(child, folderId, columnId ?? UNASSIGNED_COLUMN_ID)
+      }
     }
   }
 

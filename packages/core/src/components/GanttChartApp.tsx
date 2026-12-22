@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
+import type { TaskMoveHandler } from '../taskMoves.ts'
 import type { GanttChartHandle } from './GanttChart.tsx'
 
 import { GanttChart } from './GanttChart.tsx'
@@ -16,6 +17,7 @@ export interface GanttChartAppProps {
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
+  onTaskMoved?: TaskMoveHandler
   unit?: TimeScaleUnit
   zoom?: number
 }

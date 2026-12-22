@@ -3,7 +3,7 @@ import { TimeScaleUnit } from '@arktikum/gantt-core'
 import { App, parseYaml, TFile } from 'obsidian'
 
 import { extractFrontmatter, updateFrontmatterFromState } from './parse/frontmatter.ts'
-import { asRecord, asString } from './parse/primitives.ts'
+import { asRecord, asString, asStringArray } from './parse/primitives.ts'
 
 export async function updateGanttFileMeta(
   app: App,
@@ -37,6 +37,7 @@ export function parseGanttFileMetaFromRecord(value: Record<string, unknown>): Ga
     folder: asString(value['folder']),
     zoom: parseZoom(value['zoom']),
     unit: parseTimeScaleUnit(value['unit']),
+    order: asStringArray(value['order']),
   }
 }
 

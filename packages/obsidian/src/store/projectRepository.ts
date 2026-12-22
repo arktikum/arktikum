@@ -14,4 +14,8 @@ export class ProjectRepository {
   async setUnit(file: TFile, unit: TimeScaleUnit): Promise<void> {
     await updateGanttFileMeta(this._app, file, () => ({ unit }))
   }
+
+  async setTaskOrder(file: TFile, order: string[]): Promise<void> {
+    await updateGanttFileMeta(this._app, file, () => ({ order }))
+  }
 }

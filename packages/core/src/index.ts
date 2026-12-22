@@ -12,6 +12,8 @@ export type { BoardAppProps, GanttChartAppProps, GanttChartHandle, GanttChartPro
 export { DEFAULT_SETTINGS, TIME_SCALE_UNITS } from './settings.ts'
 export type { GanttSettings } from './settings.ts'
 
+export type { TaskMove, TaskMoveHandler, TaskPosition } from './taskMoves.ts'
+
 export type { GanttFileMeta, ProjectModel, TaskDependency, TaskMeta } from './model.ts'
 
 export { addTime, parseDate } from './date.ts'

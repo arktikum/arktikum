@@ -20,6 +20,8 @@ export interface GanttFileMeta {
   folder?: string
   zoom?: number
   unit?: TimeScaleUnit
+  /** Paths relative to the project folder, from top to bottom. */
+  order?: string[]
 }
 
 export interface ProjectModel {

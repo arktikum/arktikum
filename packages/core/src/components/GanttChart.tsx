@@ -7,8 +7,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
+import type { TaskMoveHandler } from '../taskMoves.ts'
 
 import { addTime } from '../date.ts'
+import { watchTaskMoves } from '../taskMoves.ts'
 
 const SCROLL_PADDING_DAYS = 3
 
@@ -27,6 +29,7 @@ export interface GanttChartProps {
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
+  onTaskMoved?: TaskMoveHandler
   unit?: TimeScaleUnit
   zoom?: number
   gap?: number
@@ -42,6 +45,7 @@ export function GanttChart({
   onTaskDragEnd,
   onConnectionCreated,
   onDependenciesRemoved,
+  onTaskMoved,
   unit,
   zoom,
   gap,
@@ -106,6 +110,17 @@ export function GanttChart({
       depsSnapshotRef.current = current
     })
   }, [controller, dependencyGraph])
+
+  const onTaskMovedRef = useRef(onTaskMoved)
+
+  useEffect(() => {
+    onTaskMovedRef.current = onTaskMoved
+  }, [onTaskMoved])
+
+  useEffect(
+    () => watchTaskMoves(controller, taskStore, (move) => onTaskMovedRef.current?.(move) ?? true),
+    [controller, taskStore]
+  )
 
   useEffect(() => {
     onReady?.({

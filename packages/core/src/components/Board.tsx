@@ -9,10 +9,12 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
+import type { TaskMove, TaskPosition } from '../taskMoves.ts'
 import type { BoardModel } from '../types/board.ts'
 import type { GanttChartHandle, GanttChartProps } from './GanttChart.tsx'
 
 import { DEFAULT_SETTINGS } from '../settings.ts'
+import { applyTaskPositions } from '../taskMoves.ts'
 import { GanttChart } from './GanttChart.tsx'
 import { KanbanChart } from './KanbanChart.tsx'
 
@@ -40,7 +42,7 @@ export function Board({
   onViewChange,
   ...ganttProps
 }: BoardProps) {
-  const { onReady, ...chartProps } = ganttProps
+  const { onReady, onTaskMoved, ...chartProps } = ganttProps
   const [internalView, setInternalView] = useState<BoardView>(defaultView)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
   const [sidebarWidth, setSidebarWidth] = useState(settings.listWidth)
@@ -48,7 +50,27 @@ export function Board({
 
   const view = viewProp ?? internalView
 
-  const ganttModel = useMemo(() => toGanttModel(model), [model])
+  const movedRef = useRef<{ model: BoardModel; positions: readonly TaskPosition[] } | null>(null)
+
+  // Recomputed on view change, because the next view is built from the model and has to include the moves.
+  const currentModel = useMemo(() => {
+    const moved = movedRef.current
+    return moved?.model === model ? { ...model, tasks: applyTaskPositions(model.tasks, moved.positions) } : model
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, view])
+
+  const ganttModel = useMemo(() => toGanttModel(currentModel), [currentModel])
+
+  const handleTaskMoved = useCallback(
+    (move: TaskMove): boolean => {
+      const isAccepted = onTaskMoved?.(move) ?? true
+      if (isAccepted) {
+        movedRef.current = { model, positions: move.positions }
+      }
+      return isAccepted
+    },
+    [model, onTaskMoved]
+  )
 
   const handleViewChange = useCallback(
     (value: string) => {
@@ -135,7 +157,7 @@ export function Board({
       <div className="arktikum-board-content">
         {view === 'kanban' ? (
           <KanbanChart
-            model={model}
+            model={currentModel}
             settings={settings}
             gap={GAP}
             sidebarCollapsed={sidebarCollapsed}
@@ -149,6 +171,7 @@ export function Board({
             gap={GAP}
             {...chartProps}
             onReady={handleChartReady}
+            onTaskMoved={handleTaskMoved}
             taskListCollapsed={sidebarCollapsed}
             taskListWidth={sidebarWidth}
             onTaskListWidthChange={setSidebarWidth}

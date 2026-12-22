@@ -1,4 +1,4 @@
-import type { GanttChartHandle } from '@arktikum/arktikum-core'
+import type { GanttChartHandle, TaskMove } from '@arktikum/arktikum-core'
 import type { BoardModel } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { WorkspaceLeaf } from 'obsidian'
@@ -14,6 +14,7 @@ import { buildBoardModel, resolveProjectFolder } from './model'
 import { parseGanttFileMeta } from './persistence/project.ts'
 import { ProjectRepository } from './store/projectRepository.ts'
 import { TaskRepository } from './store/taskRepository.ts'
+import { toTaskOrder } from './taskOrder.ts'
 
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
 
@@ -34,6 +35,7 @@ export class GanttFileView extends FileView {
   private projectPath: string | null = null
   private initialZoom: number | undefined
   private initialUnit: TimeScaleUnit | undefined
+  private taskOrder: string[] = []
 
   private chartHandle: GanttChartHandle | null = null
   private scaleActionEl: HTMLElement | null = null
@@ -75,6 +77,7 @@ export class GanttFileView extends FileView {
     this.projectPath = resolveProjectFolder(file, meta)
     this.initialZoom = meta.zoom
     this.initialUnit = meta.unit
+    this.taskOrder = meta.order ?? []
     this.updateScaleIcon()
     this.render()
   }
@@ -118,6 +121,20 @@ export class GanttFileView extends FileView {
     }
   }
 
+  private readonly handleTaskMoved = ({ parentChanged, positions }: TaskMove): boolean => {
+    if (parentChanged) {
+      new Notice('Gantt: tasks can only be reordered within their folder')
+      return false
+    }
+
+    if (this.file) {
+      const paths = positions.map((position) => String(position.id))
+      this.taskOrder = toTaskOrder(paths, this.projectPath ?? '')
+      this.notifyOnError(this.projectRepository.setTaskOrder(this.file, this.taskOrder), 'task order')
+    }
+    return true
+  }
+
   private notifyOnError(save: Promise<void>, what: string): void {
     save.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -126,7 +143,7 @@ export class GanttFileView extends FileView {
   }
 
   private readonly loadModel = (path: string): Promise<BoardModel> => {
-    return buildBoardModel(this.plugin.app.vault, path)
+    return buildBoardModel(this.plugin.app.vault, path, this.taskOrder)
   }
 
   private ensureToolbarActions(): void {
@@ -196,6 +213,7 @@ export class GanttFileView extends FileView {
         onTaskDragEnd={this.handleTaskDragEnd}
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}
+        onTaskMoved={this.handleTaskMoved}
         unit={this.initialUnit}
         zoom={this.initialZoom}
       />

@@ -26,4 +26,14 @@ describe('ProjectRepository', () => {
 
     assert.equal(readContent(), withFrontmatter('zoom: wide', 'unit: week', 'tags: work'))
   })
+  it('saves task order and keeps the other fields', async () => {
+    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40', 'tags: work'))
+
+    await new ProjectRepository(app).setTaskOrder(file, ['Design', 'Design/Mockups.md'])
+
+    assert.equal(
+      readContent(),
+      withFrontmatter('zoom: 40', 'tags: work', 'order:', '  - Design', '  - Design/Mockups.md')
+    )
+  })
 })
