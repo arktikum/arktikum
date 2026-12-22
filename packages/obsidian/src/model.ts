@@ -1,5 +1,7 @@
-import type { GanttFileMeta, ProjectModel, TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
-import type { DependencyType, IDependencyInput, ITaskInput, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { GanttFileMeta, TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
+import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
+import type { DependencyType, IDependencyInput, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 import type { Vault } from 'obsidian'
 
 import { addTime, parseDate } from '@arktikum/arktikum-core'
@@ -12,24 +14,42 @@ interface PendingDependency {
   lag: number
 }
 
+const UNASSIGNED_COLUMN_ID = 'unassigned'
+
+const COLUMN_COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899', '#14b8a6', '#f97316']
+
 /**
- * Builds the Gantt model for a project folder.
+ * Builds the board model for a project folder.
  *
  * Every folder becomes a summary task, every markdown file becomes a task
- * (or milestone) driven by its frontmatter. Typed dependencies can come from
- * a `.gantt` marker file (`ganttFilePath`) and/or from task frontmatter.
+ * (or milestone) driven by its frontmatter. Top-level subfolders become Kanban
+ * columns; files directly in the project root land in the "Unassigned" column.
+ * Typed dependencies come from task frontmatter.
  */
-export async function buildProjectModel(vault: Vault, folderPath: string): Promise<ProjectModel> {
+export async function buildBoardModel(vault: Vault, folderPath: string): Promise<BoardModel> {
   const folder = resolveFolder(vault, folderPath)
   const projectName = folder.path === vault.getRoot().path ? vault.getName() : folder.name
 
-  const tasks: ITaskInput[] = []
+  const columns: ITaskCategory[] = []
+  const tasks: BoardTaskInput[] = []
   const pendingDependencies: PendingDependency[] = []
   const nameToId = new Map<string, string>()
   const basenameToId = new Map<string, string>()
   const folderNameToId = new Map<string, string>()
 
-  const collectFolder = async (current: TFolder, parentId: string | null, isRoot: boolean): Promise<void> => {
+  const registerColumn = (id: string, title: string): void => {
+    if (columns.some((column) => column.id === id)) {
+      return
+    }
+    columns.push({ id, title, color: COLUMN_COLORS[columns.length % COLUMN_COLORS.length] ?? '#8b5cf6' })
+  }
+
+  const collectFolder = async (
+    current: TFolder,
+    parentId: string | null,
+    isRoot: boolean,
+    columnId: CategoryId | null
+  ): Promise<void> => {
     const folderId = current.path
     const folderName = isRoot ? projectName : current.name
     folderNameToId.set(folderName.toLowerCase(), folderId)
@@ -46,15 +66,23 @@ export async function buildProjectModel(vault: Vault, folderPath: string): Promi
     }
 
     for (const child of subfolders) {
-      await collectFolder(child, folderId, false)
+      const childColumnId = isRoot ? child.path : columnId
+      if (isRoot) {
+        registerColumn(child.path, child.name)
+      }
+      await collectFolder(child, folderId, false, childColumnId)
     }
 
     for (const file of files) {
-      await collectFile(file, folderId)
+      const fileColumnId = (isRoot ? UNASSIGNED_COLUMN_ID : columnId) ?? UNASSIGNED_COLUMN_ID
+      if (fileColumnId === UNASSIGNED_COLUMN_ID) {
+        registerColumn(UNASSIGNED_COLUMN_ID, 'Unassigned')
+      }
+      await collectFile(file, folderId, fileColumnId)
     }
   }
 
-  const collectFile = async (file: TFile, parentId: string): Promise<void> => {
+  const collectFile = async (file: TFile, parentId: string, columnId: CategoryId): Promise<void> => {
     const content = await vault.cachedRead(file)
     const meta = parseTaskMeta(content, file.basename)
 
@@ -69,11 +97,11 @@ export async function buildProjectModel(vault: Vault, folderPath: string): Promi
     const end = meta.end !== undefined ? parseDate(meta.end) : undefined
 
     if (type === 'summary') {
-      tasks.push({ id, name, type: 'summary', parentId })
+      tasks.push({ id, name, type: 'summary', parentId, columnId })
     } else if (type === 'milestone') {
-      tasks.push({ id, name, type: 'milestone', startDate: start, parentId })
+      tasks.push({ id, name, type: 'milestone', startDate: start, parentId, columnId })
     } else {
-      tasks.push({ id, name, type: 'task', startDate: start, endDate: end, progress: meta.progress ?? 0, parentId })
+      tasks.push({ id, name, type: 'task', startDate: start, endDate: end, progress: meta.progress ?? 0, parentId, columnId })
     }
 
     for (const dependency of meta.depends ?? meta.dependencies ?? []) {
@@ -86,7 +114,7 @@ export async function buildProjectModel(vault: Vault, folderPath: string): Promi
     }
   }
 
-  await collectFolder(folder, null, true)
+  await collectFolder(folder, null, true, null)
 
   const resolveRef = (ref: string): string | undefined =>
     nameToId.get(ref.toLowerCase()) ?? basenameToId.get(ref.toLowerCase()) ?? folderNameToId.get(ref.toLowerCase())
@@ -101,7 +129,7 @@ export async function buildProjectModel(vault: Vault, folderPath: string): Promi
   }
 
   const { start, end } = computeTimelineRange(tasks)
-  return { id: folder.path, name: projectName, start, end, tasks, dependencies }
+  return { name: projectName, columns, tasks, dependencies, start, end }
 }
 
 export function parseTaskMeta(content: string, basename: string): TaskMeta {
@@ -139,7 +167,7 @@ function extractFrontmatter(content: string): string | null {
   return content.slice(content.indexOf('\n') + 1, end).trim()
 }
 
-function computeTimelineRange(tasks: readonly ITaskInput[]): { end?: Date; start?: Date } {
+function computeTimelineRange(tasks: readonly BoardTaskInput[]): { end?: Date; start?: Date } {
   const dates = tasks.flatMap((task) => {
     const start = toDateOrNull(task.startDate)
     const end =

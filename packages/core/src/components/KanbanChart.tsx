@@ -26,6 +26,9 @@ export function KanbanChart({
     const kanban = createKanban({ columns: model.columns })
 
     for (const task of model.tasks) {
+      if (task.type === 'summary') {
+        continue
+      }
       kanban.addTask(task, task.columnId)
     }
 

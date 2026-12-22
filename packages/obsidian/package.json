@@ -17,8 +17,11 @@
   },
   "dependencies": {
     "@arktikum/arktikum-core": "workspace:*",
+    "@arktikum/components-react": "catalog:",
     "@arktikum/gantt-core": "catalog:",
     "@arktikum/gantt-react": "catalog:",
+    "@arktikum/kanban-core": "catalog:",
+    "@arktikum/kanban-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

@@ -6,3 +6,6 @@ export type { KanbanChartProps } from './KanbanChart.tsx'
 
 export { GanttChartApp } from './GanttChartApp.tsx'
 export type { GanttChartAppProps } from './GanttChartApp.tsx'
+
+export { BoardApp } from './BoardApp.tsx'
+export type { BoardAppProps } from './BoardApp.tsx'

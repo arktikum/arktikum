@@ -1,15 +1,16 @@
-import type { GanttChartHandle, ProjectModel } from '@arktikum/arktikum-core'
+import type { GanttChartHandle } from '@arktikum/arktikum-core'
+import type { BoardModel } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { App, WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
-import { GanttChartApp, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
+import { BoardApp, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
 import { FileView, Menu, Notice, parseYaml, setIcon, stringifyYaml, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
 import type ArktikumGanttPlugin from './main'
 
-import { buildProjectModel, parseGanttFileMeta, resolveProjectFolder } from './model'
+import { buildBoardModel, parseGanttFileMeta, resolveProjectFolder } from './model'
 import { syncDependency, syncDependencyRemoval, syncTaskDates } from './sync'
 
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
@@ -107,8 +108,8 @@ export class GanttFileView extends FileView {
     }
   }
 
-  private readonly loadModel = (path: string): Promise<ProjectModel> => {
-    return buildProjectModel(this.plugin.app.vault, path)
+  private readonly loadModel = (path: string): Promise<BoardModel> => {
+    return buildBoardModel(this.plugin.app.vault, path)
   }
 
   private ensureToolbarActions(): void {
@@ -181,7 +182,7 @@ export class GanttFileView extends FileView {
 
     this.root = createRoot(container)
     this.root.render(
-      <GanttChartApp
+      <BoardApp
         path={this.projectPath}
         settings={this.plugin.settings}
         loadModel={this.loadModel}

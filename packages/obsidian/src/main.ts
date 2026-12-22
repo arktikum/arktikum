@@ -7,7 +7,10 @@ import { addIcon, Plugin, TFile, TFolder } from 'obsidian'
 import { GANTT_FILE_VIEW_TYPE, GanttFileView } from './file-view'
 import { GanttSettingTab } from './settings-tab'
 
+import '@arktikum/arktikum-core/styles.css'
+import '@arktikum/components-react/styles.css'
 import '@arktikum/gantt-react/styles.css'
+import '@arktikum/kanban-react/styles.css'
 import './styles.css'
 
 const UNIT_LETTERS: Record<TimeScaleUnit, string> = {
@@ -24,6 +27,8 @@ export default class ArktikumGanttPlugin extends Plugin {
 
   async onload(): Promise<void> {
     await this.loadSettings()
+
+    this.syncTheme()
 
     for (const unit of TIME_SCALE_UNITS) {
       addIcon(`gantt-scale-${unit}`, scaleIconSvg(UNIT_LETTERS[unit]))
@@ -60,6 +65,22 @@ export default class ArktikumGanttPlugin extends Plugin {
         })
       })
     )
+  }
+
+  private syncTheme(): void {
+    const root = document.documentElement
+
+    const applyTheme = (): void => {
+      const isDark =
+        document.body.classList.contains('theme-dark') || document.documentElement.classList.contains('theme-dark')
+      root.dataset.theme = isDark ? 'dark' : 'light'
+    }
+
+    applyTheme()
+
+    const observer = new MutationObserver(applyTheme)
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+    this.register(() => observer.disconnect())
   }
 
   async loadSettings(): Promise<void> {
