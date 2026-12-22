@@ -1,12 +1,14 @@
 import type { DependencyType, TaskId } from '@arktikum/gantt-core'
+import type { CategoryId } from '@arktikum/kanban-core'
 
 import { TaskMeta } from '@arktikum/arktikum-core'
 import { App, Notice, TFile, TFolder } from 'obsidian'
 
-import { parseTaskMeta, type TaskMetaPatch, updateTaskMeta } from '../persistence/task.ts'
+import { parseTaskCategory, parseTaskMeta, type TaskMetaPatch, updateTaskMeta } from '../persistence/task.ts'
 
 export interface ITaskRepository {
   setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void>
+  setCategory(taskId: TaskId, categoryId: CategoryId): Promise<void>
   setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void>
   removeDependency(predecessorId: TaskId, successorId: TaskId): Promise<void>
 }
@@ -30,6 +32,11 @@ export class TaskRepository implements ITaskRepository {
         end: newEnd,
       }
     })
+  }
+
+  /** Removes the category from the note when the task becomes unassigned. */
+  async setCategory(taskId: TaskId, categoryId: CategoryId): Promise<void> {
+    await updateTaskMetaById(this._app, taskId, () => ({ category: parseTaskCategory(categoryId) }))
   }
 
   async setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void> {

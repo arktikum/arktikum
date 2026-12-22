@@ -12,6 +12,7 @@ export interface TaskMeta {
   end?: string
   progress?: number
   type?: 'task' | 'milestone' | 'summary'
+  category?: 'todo' | 'in-progress' | 'done'
   depends?: TaskDependency[]
   dependencies?: TaskDependency[]
 }

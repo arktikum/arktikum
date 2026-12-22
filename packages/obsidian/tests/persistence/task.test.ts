@@ -34,6 +34,18 @@ describe('parseTaskMeta', () => {
     ])
   })
 
+  it('reads the category', () => {
+    const task = parseTaskMeta(withFrontmatter('category: in-progress'), 'file-name')
+
+    assert.equal(task.category, 'in-progress')
+  })
+
+  it('ignores an unknown category', () => {
+    const task = parseTaskMeta(withFrontmatter('category: someday'), 'file-name')
+
+    assert.equal(task.category, undefined)
+  })
+
   it('uses the file name when there is no frontmatter', () => {
     assert.deepEqual(parseTaskMeta('Some text', 'file-name'), { name: 'file-name' })
   })

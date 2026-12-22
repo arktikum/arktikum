@@ -1,6 +1,7 @@
 import type { GanttChartHandle, TaskMove } from '@arktikum/arktikum-core'
 import type { BoardModel } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { CategoryId } from '@arktikum/kanban-core'
 import type { WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
@@ -135,6 +136,10 @@ export class GanttFileView extends FileView {
     return true
   }
 
+  private readonly handleTaskColumnChanged = (taskId: TaskId, columnId: CategoryId): void => {
+    this.notifyOnError(this.taskRepository.setCategory(taskId, columnId), 'category')
+  }
+
   private notifyOnError(save: Promise<void>, what: string): void {
     save.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -214,6 +219,7 @@ export class GanttFileView extends FileView {
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}
         onTaskMoved={this.handleTaskMoved}
+        onTaskColumnChanged={this.handleTaskColumnChanged}
         unit={this.initialUnit}
         zoom={this.initialZoom}
       />

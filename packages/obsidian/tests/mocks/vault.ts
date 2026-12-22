@@ -1,5 +1,6 @@
-import type { App, TFile } from 'obsidian'
+import type { App } from 'obsidian'
 
+import { TFile } from 'obsidian'
 import { parse, stringify } from 'yaml'
 
 const BODY = 'Some text\n'
@@ -12,10 +13,11 @@ export function withFrontmatter(...lines: string[]): string {
 export function createVault(fileName: string, initialContent: string) {
   let content = initialContent
 
-  const file = { extension: fileName.split('.').pop() } as TFile
+  const file = Object.assign(new TFile(), { path: fileName, extension: fileName.split('.').pop() })
 
   const app = {
     vault: {
+      getAbstractFileByPath: (path: string) => (path === fileName ? file : null),
       read: async () => content,
       modify: async (_file: TFile, newContent: string) => {
         content = newContent

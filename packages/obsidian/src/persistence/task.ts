@@ -43,6 +43,7 @@ function parseTaskMetaFromRecord(record: Record<string, unknown>): TaskMeta {
     end: asString(record['end']),
     progress: asNumber(record['progress']),
     type: parseTaskType(record['type']),
+    category: parseTaskCategory(record['category']),
     depends: parseDependencyRefs(record['depends'] ?? record['dependencies']),
     dependencies: undefined,
   }
@@ -68,6 +69,13 @@ function parseDependencyRef(value: string): TaskDependency {
 
 function parseTaskType(value: unknown): TaskMeta['type'] {
   if (value === 'task' || value === 'milestone' || value === 'summary') {
+    return value
+  }
+  return undefined
+}
+
+export function parseTaskCategory(value: unknown): TaskMeta['category'] {
+  if (value === 'todo' || value === 'in-progress' || value === 'done') {
     return value
   }
   return undefined

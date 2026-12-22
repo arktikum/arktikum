@@ -1,3 +1,6 @@
+import type { TaskId } from '@arktikum/gantt-core'
+import type { CategoryId } from '@arktikum/kanban-core'
+
 import {
   Button,
   CollapseIcon,
@@ -9,9 +12,10 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
-import type { TaskMove, TaskPosition } from '../taskMoves.ts'
+import type { TaskMove } from '../taskMoves.ts'
 import type { BoardModel } from '../types/board.ts'
 import type { GanttChartHandle, GanttChartProps } from './GanttChart.tsx'
+import type { KanbanChartProps } from './KanbanChart.tsx'
 
 import { DEFAULT_SETTINGS } from '../settings.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
@@ -32,6 +36,7 @@ export interface BoardProps extends Omit<GanttChartProps, 'model' | 'settings' |
   settings?: GanttSettings
   view?: BoardView
   onViewChange?: (view: BoardView) => void
+  onTaskColumnChanged?: KanbanChartProps['onTaskColumnChanged']
 }
 
 export function Board({
@@ -40,6 +45,7 @@ export function Board({
   settings = DEFAULT_SETTINGS,
   view: viewProp,
   onViewChange,
+  onTaskColumnChanged,
   ...ganttProps
 }: BoardProps) {
   const { onReady, onTaskMoved, ...chartProps } = ganttProps
@@ -50,12 +56,15 @@ export function Board({
 
   const view = viewProp ?? internalView
 
-  const movedRef = useRef<{ model: BoardModel; positions: readonly TaskPosition[] } | null>(null)
+  // The model's tasks with the user's moves applied.
+  const latestRef = useRef({ model, tasks: model.tasks })
 
   // Recomputed on view change, because the next view is built from the model and has to include the moves.
   const currentModel = useMemo(() => {
-    const moved = movedRef.current
-    return moved?.model === model ? { ...model, tasks: applyTaskPositions(model.tasks, moved.positions) } : model
+    if (latestRef.current.model !== model) {
+      latestRef.current = { model, tasks: model.tasks }
+    }
+    return { ...model, tasks: latestRef.current.tasks }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, view])
 
@@ -65,11 +74,21 @@ export function Board({
     (move: TaskMove): boolean => {
       const isAccepted = onTaskMoved?.(move) ?? true
       if (isAccepted) {
-        movedRef.current = { model, positions: move.positions }
+        latestRef.current.tasks = applyTaskPositions(latestRef.current.tasks, move.positions)
       }
       return isAccepted
     },
-    [model, onTaskMoved]
+    [onTaskMoved]
+  )
+
+  const handleTaskColumnChanged = useCallback(
+    (taskId: TaskId, columnId: CategoryId) => {
+      latestRef.current.tasks = latestRef.current.tasks.map((task) =>
+        task.id === taskId ? { ...task, columnId } : task
+      )
+      onTaskColumnChanged?.(taskId, columnId)
+    },
+    [onTaskColumnChanged]
   )
 
   const handleViewChange = useCallback(
@@ -163,6 +182,7 @@ export function Board({
             sidebarCollapsed={sidebarCollapsed}
             sidebarWidth={sidebarWidth}
             onSidebarWidthChange={setSidebarWidth}
+            onTaskColumnChanged={handleTaskColumnChanged}
           />
         ) : (
           <GanttChart

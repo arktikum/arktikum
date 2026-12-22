@@ -1,6 +1,9 @@
+import type { TaskId } from '@arktikum/gantt-core'
+import type { CategoryId } from '@arktikum/kanban-core'
+
 import { createKanban } from '@arktikum/kanban-core'
 import { Kanban } from '@arktikum/kanban-react'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
 import type { GanttSettings } from '../settings.ts'
 import type { BoardModel } from '../types/board.ts'
@@ -12,6 +15,8 @@ export interface KanbanChartProps {
   sidebarCollapsed?: boolean
   sidebarWidth?: number
   onSidebarWidthChange?: (width: number) => void
+  /** Not called when a card is moved inside its column. */
+  onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
 }
 
 export function KanbanChart({
@@ -21,6 +26,7 @@ export function KanbanChart({
   sidebarCollapsed = false,
   sidebarWidth,
   onSidebarWidthChange,
+  onTaskColumnChanged,
 }: KanbanChartProps) {
   const controller = useMemo(() => {
     const kanban = createKanban({ columns: model.columns })
@@ -34,6 +40,24 @@ export function KanbanChart({
 
     return kanban
   }, [model])
+
+  const onTaskColumnChangedRef = useRef(onTaskColumnChanged)
+
+  useEffect(() => {
+    onTaskColumnChangedRef.current = onTaskColumnChanged
+  }, [onTaskColumnChanged])
+
+  useEffect(() => {
+    const taskColumns = new Map(model.tasks.map((task) => [task.id, task.columnId]))
+
+    return controller.on('tasks:moved', ({ taskId, columnId }) => {
+      if (columnId === null || taskColumns.get(taskId) === columnId) {
+        return
+      }
+      taskColumns.set(taskId, columnId)
+      onTaskColumnChangedRef.current?.(taskId, columnId)
+    })
+  }, [controller, model])
 
   const listWidth = sidebarWidth ?? settings.listWidth
 
