@@ -25,4 +25,4 @@ depends:
 
 The `end` date is the day after the last day of work. A milestone has only a `start` date and `type: milestone`.
 
-After you add or edit a note, reopen the project to see the change.
+After you add or edit a note, go back to the project tab to see the change.

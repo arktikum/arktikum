@@ -3,7 +3,7 @@
   "name": "Arktikum",
   "version": "0.0.1",
   "minAppVersion": "1.8.7",
-  "description": "Turn any folder into a project plan. Each note is a task you can drag on a Gantt chart or Kanban board, with dependencies and critical path.",
+  "description": "Turn your notes into tasks in one click. Simple project management with a Gantt chart and Kanban board, ready for your AI agent.",
   "author": "Arktikum",
   "authorUrl": "https://github.com/arktikum/arktikum",
   "isDesktopOnly": false
