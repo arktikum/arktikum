@@ -1,4 +1,4 @@
-import type { DependencyType, IDependencyInput, ITaskInput, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { DependencyType, IDependencyInput, ITaskCategory, ITaskInput, TimeScaleUnit } from '@arktikum/gantt-core'
 
 export interface TaskDependency {
   name: string
@@ -42,5 +42,7 @@ export interface ProjectModel {
   start?: Date
   end?: Date
   tasks: ITaskInput[]
+  /** Shown in the task list, matched by the `categoryId` of a task. */
+  categories?: readonly ITaskCategory[]
   dependencies: IDependencyInput[]
 }

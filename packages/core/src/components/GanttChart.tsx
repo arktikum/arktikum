@@ -208,6 +208,7 @@ export function GanttChart({
           {showTaskList && (
             <Gantt.TaskList
               title={""}
+              categories={model.categories}
               variant={'island'}
               width={listWidth}
               onWidthChange={onTaskListWidthChange}

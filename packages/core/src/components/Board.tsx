@@ -278,7 +278,8 @@ function toGanttModel(model: BoardModel): ProjectModel {
     name: model.name,
     start: model.start,
     end: model.end,
-    tasks: model.tasks,
+    tasks: model.tasks.map(({ columnId, ...task }) => ({ ...task, categoryId: columnId })),
+    categories: model.columns,
     dependencies: model.dependencies ?? [],
   }
 }
