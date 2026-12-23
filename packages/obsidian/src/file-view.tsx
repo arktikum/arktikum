@@ -17,6 +17,7 @@ import { ARKTIKUM_ICON_ID } from './icons.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { buildBoardModel, resolveProjectFolder } from './model'
 import { parseGanttFileMeta } from './persistence/project.ts'
+import { isSameSnapshot, type ProjectSnapshot, takeProjectSnapshot } from './projectSnapshot.ts'
 import { DelayedSaver } from './store/delayedSaver.ts'
 import { ProjectRepository } from './store/projectRepository.ts'
 import { TaskRepository } from './store/taskRepository.ts'
@@ -41,6 +42,9 @@ export class GanttFileView extends FileView {
   private taskOrder: string[] = []
   private kanbanOrder: string[] = []
   private columns: readonly KanbanColumn[] = DEFAULT_COLUMNS
+  private saving: Promise<unknown> = Promise.resolve()
+  private isFocused = false
+  private snapshot: ProjectSnapshot | null = null
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -68,6 +72,7 @@ export class GanttFileView extends FileView {
   }
 
   async onOpen(): Promise<void> {
+    this.registerFocusEvents()
     this.render()
   }
 
@@ -75,6 +80,7 @@ export class GanttFileView extends FileView {
     const content = await this.plugin.app.vault.cachedRead(file)
     const meta = parseGanttFileMeta(content)
     this.projectPath = resolveProjectFolder(file, meta)
+    this.snapshot = this.takeSnapshot()
     const savedState = this.plugin.viewStateRepository.getState(this.leaf, file)
     this.viewState = {
       ...savedState,
@@ -199,10 +205,49 @@ export class GanttFileView extends FileView {
   }
 
   private notifyOnError(save: Promise<void>, what: string): void {
-    save.catch((error: unknown) => {
+    const handledSave = save.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
       new Notice(`Arktikum: failed to save ${what} — ${reason}`)
     })
+    this.saving = Promise.all([this.saving, handledSave])
+  }
+
+  private registerFocusEvents(): void {
+    const { workspace } = this.plugin.app
+    const { win } = this.containerEl
+    const updateFocus = (): void => this.setFocused(workspace.getActiveViewOfType(GanttFileView) === this)
+
+    updateFocus()
+    this.registerEvent(workspace.on('active-leaf-change', updateFocus))
+    this.registerDomEvent(win, 'focus', updateFocus)
+    this.registerDomEvent(win, 'blur', () => this.setFocused(false))
+  }
+
+  private setFocused(isFocused: boolean): void {
+    if (isFocused !== this.isFocused) {
+      this.isFocused = isFocused
+      void (isFocused ? this.reloadIfChanged() : this.rememberSnapshot())
+    }
+  }
+
+  /** The board is edited only while it has focus, so its own changes are never taken for changes made elsewhere. */
+  private async rememberSnapshot(): Promise<void> {
+    this.progressSaver.flush()
+    await this.saving
+    this.snapshot = this.takeSnapshot()
+  }
+
+  private async reloadIfChanged(): Promise<void> {
+    await this.saving
+    const snapshot = this.takeSnapshot()
+    if (this.file && this.snapshot && snapshot && !isSameSnapshot(snapshot, this.snapshot)) {
+      await this.onLoadFile(this.file)
+    }
+  }
+
+  private takeSnapshot(): ProjectSnapshot | null {
+    const { file, projectPath } = this
+    return file && projectPath !== null ? takeProjectSnapshot(this.plugin.app.vault, file, projectPath) : null
   }
 
   private readonly loadModel = async (path: string): Promise<BoardModel> => {
