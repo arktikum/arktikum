@@ -39,13 +39,14 @@ const MAX_ZOOM = 200
 const GAP = 8
 const GITHUB_URL = 'https://github.com/arktikum/arktikum'
 
-export interface BoardProps extends Omit<GanttChartProps, 'model' | 'settings' | 'taskListCollapsed' | 'criticalPathEnabled'> {
+export interface BoardProps
+  extends Omit<GanttChartProps, 'model' | 'settings' | 'taskListCollapsed' | 'criticalPathEnabled'> {
   model: BoardModel
   defaultView?: BoardView
   settings?: GanttSettings
   theme?: BoardTheme
   view?: BoardView
-  /** The theme button is shown only when this is set. */
+  branded?: boolean
   onThemeChange?: (theme: BoardTheme) => void
   onViewChange?: (view: BoardView) => void
   onTaskColumnChanged?: KanbanChartProps['onTaskColumnChanged']
@@ -58,6 +59,7 @@ export function Board({
   settings = DEFAULT_SETTINGS,
   theme = 'light',
   view: viewProp,
+  branded,
   onThemeChange,
   onViewChange,
   onTaskColumnChanged,
@@ -164,7 +166,7 @@ export function Board({
   return (
     <div className="arktikum-board">
       <div className="arktikum-board-toolbar">
-        <Logo size={'small'} />
+        {branded && <Logo size={'small'} />}
         <IconButton
           onClick={toggleSidebar}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -217,7 +219,7 @@ export function Board({
             <SwitcherItem value="gantt">Gantt</SwitcherItem>
             <SwitcherItem value="kanban">Kanban</SwitcherItem>
           </Switcher>
-          {onThemeChange && (
+          {branded && onThemeChange && (
             <IconButton
               onClick={toggleTheme}
               title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
@@ -225,13 +227,18 @@ export function Board({
               {theme === 'light' ? '☾' : '☀'}
             </IconButton>
           )}
-          <LinkIcon
-            href={GITHUB_URL}
-            title="GitHub"
-            aria-label="GitHub"
-          >
-            <GitHubIcon width={22} height={22}/>
-          </LinkIcon>
+          {branded && (
+            <LinkIcon
+              href={GITHUB_URL}
+              title="GitHub"
+              aria-label="GitHub"
+            >
+              <GitHubIcon
+                width={22}
+                height={22}
+              />
+            </LinkIcon>
+          )}
         </div>
       </div>
       <div className="arktikum-board-content">

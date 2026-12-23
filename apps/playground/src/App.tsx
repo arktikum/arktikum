@@ -1,6 +1,5 @@
 import { Board } from '@arktikum/arktikum-core/board'
-import { Button } from '@arktikum/components-react'
-import { Body, Favicon, FloatingToolbar, FloatingToolbarSection, Header, Layout } from '@arktikum/components-site'
+import { Body, Favicon, Layout } from '@arktikum/components-site'
 import { useEffect, useMemo, useState } from 'react'
 
 import { generateBoardData } from './data/boardData.ts'
@@ -24,15 +23,11 @@ export function App() {
       <Favicon />
       <Body style={{ paddingLeft: 8, paddingRight: 8 }}>
         <Board
+          branded={true}
           model={model}
           theme={theme}
           onThemeChange={setTheme}
         />
-        {/*<FloatingToolbar>*/}
-        {/*  <FloatingToolbarSection>*/}
-        {/*    <Button onClick={toggleTheme}>{theme === 'light' ? 'Dark' : 'Light'}</Button>*/}
-        {/*  </FloatingToolbarSection>*/}
-        {/*</FloatingToolbar>*/}
       </Body>
     </Layout>
   )
