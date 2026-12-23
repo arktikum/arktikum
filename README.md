@@ -23,31 +23,11 @@ Arktikum puts the plan where the thinking is. Every note is a task. Every folder
 
 Most project tools want to run your life. Arktikum just gets your project to the finish line.
 
-<table>
-<tr>
-<td width="33%" valign="top">
+🎯 **Know what matters today.** The critical path shows which tasks can delay your deadline, and which can wait.
 
-🎯 **Know what matters today**
+✋ **Change plans in seconds.** Drag a task, and it's rescheduled. Move a card, and it's done.
 
-The critical path shows which tasks can delay your deadline, and which can wait.
-
-</td>
-<td width="33%" valign="top">
-
-✋ **Change plans in seconds**
-
-Drag a task, and it's rescheduled. Move a card, and it's done.
-
-</td>
-<td width="33%" valign="top">
-
-🔓 **Never get locked in**
-
-Your plan is plain Markdown. It's yours, with or without Arktikum.
-
-</td>
-</tr>
-</table>
+🔓 **Never get locked in.** Your plan is plain Markdown. It's yours, with or without Arktikum.
 
 ## Your AI agent already knows how to use it
 
