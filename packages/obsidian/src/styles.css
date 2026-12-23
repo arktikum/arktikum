@@ -44,4 +44,12 @@
   --gantt-grid-line: var(--gantt-border);
 
   --kanban-bg: var(--background-primary);
+
+  /* Obsidian's own range input rules win over the task island slider and stretch its thumb into a pill on macOS. */
+  --slider-thumb-width: 12px;
+  --slider-thumb-height: 12px;
+  --slider-thumb-y: -3px;
+  --slider-thumb-width-active: 12px;
+  --slider-thumb-height-active: 12px;
+  --slider-thumb-y-active: -3px;
 }

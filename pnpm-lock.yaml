@@ -7,23 +7,23 @@ settings:
 catalogs:
   default:
     '@arktikum/components-react':
-      specifier: 0.0.4
-      version: 0.0.4
-    '@arktikum/components-site':
-      specifier: 0.0.7
-      version: 0.0.7
-    '@arktikum/gantt-core':
-      specifier: 0.0.8
-      version: 0.0.8
-    '@arktikum/gantt-react':
-      specifier: 0.0.11
-      version: 0.0.11
-    '@arktikum/kanban-core':
-      specifier: 0.0.2
-      version: 0.0.2
-    '@arktikum/kanban-react':
       specifier: 0.0.5
       version: 0.0.5
+    '@arktikum/components-site':
+      specifier: 0.0.8
+      version: 0.0.8
+    '@arktikum/gantt-core':
+      specifier: 0.0.9
+      version: 0.0.9
+    '@arktikum/gantt-react':
+      specifier: 0.0.12
+      version: 0.0.12
+    '@arktikum/kanban-core':
+      specifier: 0.0.3
+      version: 0.0.3
+    '@arktikum/kanban-react':
+      specifier: 0.0.6
+      version: 0.0.6
     '@types/node':
       specifier: 24.5.0
       version: 24.5.0
@@ -115,22 +115,22 @@ importers:
         version: link:../../packages/core
       '@arktikum/components-react':
         specifier: 'catalog:'
-        version: 0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/components-site':
         specifier: 'catalog:'
-        version: 0.0.7(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/gantt-core':
         specifier: 'catalog:'
-        version: 0.0.8
+        version: 0.0.9
       '@arktikum/gantt-react':
         specifier: 'catalog:'
-        version: 0.0.11(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.12(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/kanban-core':
         specifier: 'catalog:'
-        version: 0.0.2
+        version: 0.0.3
       '@arktikum/kanban-react':
         specifier: 'catalog:'
-        version: 0.0.5(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.6(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react:
         specifier: 'catalog:'
         version: 18.3.1
@@ -158,19 +158,19 @@ importers:
     devDependencies:
       '@arktikum/components-react':
         specifier: 'catalog:'
-        version: 0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/gantt-core':
         specifier: 'catalog:'
-        version: 0.0.8
+        version: 0.0.9
       '@arktikum/gantt-react':
         specifier: 'catalog:'
-        version: 0.0.11(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.12(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/kanban-core':
         specifier: 'catalog:'
-        version: 0.0.2
+        version: 0.0.3
       '@arktikum/kanban-react':
         specifier: 'catalog:'
-        version: 0.0.5(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.6(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@types/node':
         specifier: 'catalog:'
         version: 24.5.0
@@ -206,19 +206,19 @@ importers:
         version: link:../core
       '@arktikum/components-react':
         specifier: 'catalog:'
-        version: 0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/gantt-core':
         specifier: 'catalog:'
-        version: 0.0.8
+        version: 0.0.9
       '@arktikum/gantt-react':
         specifier: 'catalog:'
-        version: 0.0.11(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.12(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@arktikum/kanban-core':
         specifier: 'catalog:'
-        version: 0.0.2
+        version: 0.0.3
       '@arktikum/kanban-react':
         specifier: 'catalog:'
-        version: 0.0.5(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 0.0.6(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react:
         specifier: 'catalog:'
         version: 18.3.1
@@ -250,34 +250,34 @@ importers:
 
 packages:
 
-  '@arktikum/components-react@0.0.4':
-    resolution: {integrity: sha512-RYwytS02FEz0szBKfXe+hDT10/tMiwX4XuSETv5r8ax9rrcM/PKSJV4aQYpygV+lHryqnF/IUVwTj2wlIv1KTg==}
+  '@arktikum/components-react@0.0.5':
+    resolution: {integrity: sha512-iwm8VogNf8QfGSaB+KZCnmcDTTNwf3Zx9xXAupM8yDYOpJCZZFykTusESzhQBFGy6tPITbIbaYXWhlW3Czj9qw==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@arktikum/components-site@0.0.7':
-    resolution: {integrity: sha512-B9XtP+i3xDPo3IqW4+zQnpNyCCNhb57GvrBwlCEGa/TLthocAu7YPE1PVJ8YColyjdCXx/DzmXa/2suSHjoqSw==}
+  '@arktikum/components-site@0.0.8':
+    resolution: {integrity: sha512-dxuIzGaRpaNA0furauw6ftvPkmPApzfFpruwmLF3rMPa26rqyISh5JPKY/cKWtPTBxLVivUPOhnbvURtuuGe+g==}
     peerDependencies:
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@arktikum/gantt-core@0.0.8':
-    resolution: {integrity: sha512-L/MMW9YuvfTFzP9Yqx+s+f6JXf2X94pQK/Pl20r8eBZG+dyUyIcpoy6kIJPna8D1YnfisbjWYLgZFxCuvaUNKQ==}
+  '@arktikum/gantt-core@0.0.9':
+    resolution: {integrity: sha512-W2ngq7V8W2Hj9Vnl2BVNJbwSbLG81DCXsW6CAhLG1OmRoKxa8DBtJo8IwYSLH6N7OQLrSrRpumHM4/H/Y8g2wg==}
 
-  '@arktikum/gantt-react@0.0.11':
-    resolution: {integrity: sha512-Slv7WHZe6rt/CZeQlwP9O+OdpuZWJ8nVm4I4ITc6+bxBvYfITRIZ+1A8mmWo1wCdjuhwTBhWLD65pb+HRBrycg==}
+  '@arktikum/gantt-react@0.0.12':
+    resolution: {integrity: sha512-zDKsSf8lqoSvulqmslIp4FjRzGP85/Q2qJsn5SMklZQdeQxbbHtRZwvFK+Vsn4iYyA5XkrSp/6y2IDST/USf1A==}
     peerDependencies:
       '@arktikum/components-react': '>=0.0.4'
       '@arktikum/gantt-core': '>=0.0.1'
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
 
-  '@arktikum/kanban-core@0.0.2':
-    resolution: {integrity: sha512-KXklp8oqJ9MnUB4YSj/y6CSU/p1OFshxJNFOeQCqkyU2tuAfnWstUhI7C4a4vTCdhR/sk/g54fxivvi9KxCOMg==}
+  '@arktikum/kanban-core@0.0.3':
+    resolution: {integrity: sha512-R0pny6mr5S52M8TsC5UN6nsXZ47g7JUjEYd7J7aUb5X8Q4B53ePe6G0cLnEvauThrIGUPsAhRWMJXnq/YoZPkw==}
 
-  '@arktikum/kanban-react@0.0.5':
-    resolution: {integrity: sha512-kZB2VQq2d3LiagCBwBtBZrtaonJhl02YULaGYFUIiZDrd7slPTCx5ZV8gTkl2Dul1dhinXBlG/O5j6i/OZtI4Q==}
+  '@arktikum/kanban-react@0.0.6':
+    resolution: {integrity: sha512-RmL2YS7hQ7WPbqJ608Vp5hXUP45duCBVXEqG+y4FrTWMXFYN9uExthSNjkYwrwwLObdXu5CGxmQV0L4Lf3uSHg==}
     peerDependencies:
       '@arktikum/components-react': '>=0.0.1'
       '@arktikum/kanban-core': '>=0.0.1'
@@ -3764,32 +3764,32 @@ packages:
 
 snapshots:
 
-  '@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@arktikum/components-site@0.0.7(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@arktikum/components-site@0.0.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@arktikum/components-react': 0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@arktikum/components-react': 0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@arktikum/gantt-core@0.0.8': {}
+  '@arktikum/gantt-core@0.0.9': {}
 
-  '@arktikum/gantt-react@0.0.11(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@arktikum/gantt-react@0.0.12(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/gantt-core@0.0.9)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@arktikum/components-react': 0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@arktikum/gantt-core': 0.0.8
+      '@arktikum/components-react': 0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@arktikum/gantt-core': 0.0.9
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@arktikum/kanban-core@0.0.2': {}
+  '@arktikum/kanban-core@0.0.3': {}
 
-  '@arktikum/kanban-react@0.0.5(@arktikum/components-react@0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.2)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+  '@arktikum/kanban-react@0.0.6(@arktikum/components-react@0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@arktikum/components-react': 0.0.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@arktikum/kanban-core': 0.0.2
+      '@arktikum/components-react': 0.0.5(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@arktikum/kanban-core': 0.0.3
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 

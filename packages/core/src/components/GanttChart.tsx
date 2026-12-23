@@ -33,6 +33,7 @@ export interface GanttChartProps {
   unit?: TimeScaleUnit
   zoom?: number
   gap?: number
+  criticalPathEnabled?: boolean
   taskListCollapsed?: boolean
   taskListWidth?: number
   onTaskListWidthChange?: (width: number) => void
@@ -49,6 +50,7 @@ export function GanttChart({
   unit,
   zoom,
   gap,
+  criticalPathEnabled = true,
   taskListCollapsed,
   taskListWidth,
   onTaskListWidthChange,
@@ -75,7 +77,7 @@ export function GanttChart({
         overscan: 8,
       },
       criticalPath: {
-        enabled: true,
+        enabled: false,
         slackThreshold: 0,
       },
     })
@@ -87,6 +89,10 @@ export function GanttChart({
 
     return { controller, dependencyGraph, taskStore }
   }, [model, settings, unit, zoom])
+
+  useEffect(() => {
+    controller.setCriticalPathEnabled(criticalPathEnabled)
+  }, [controller, criticalPathEnabled])
 
   const depsSnapshotRef = useRef<readonly IDependency[]>([])
   const onDependenciesRemovedRef = useRef(onDependenciesRemoved)

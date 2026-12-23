@@ -1,7 +1,20 @@
 import type { TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
-import { Button, CollapseIcon, ExpandIcon, IconButton, Separator, Switcher, SwitcherItem } from '@arktikum/components-react'
+import {
+  Button,
+  CollapseIcon,
+  CriticalPathIcon,
+  CriticalPathOutlineIcon,
+  ExpandIcon,
+  GitHubIcon,
+  IconButton,
+  LinkIcon,
+  Logo,
+  Separator,
+  Switcher,
+  SwitcherItem,
+} from '@arktikum/components-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
@@ -19,16 +32,21 @@ import { KanbanChart } from './KanbanChart.tsx'
 import './board.css'
 
 export type BoardView = 'gantt' | 'kanban'
+export type BoardTheme = 'light' | 'dark'
 
 const MIN_ZOOM = 5
 const MAX_ZOOM = 200
 const GAP = 8
+const GITHUB_URL = 'https://github.com/arktikum/arktikum'
 
-export interface BoardProps extends Omit<GanttChartProps, 'model' | 'settings' | 'taskListCollapsed'> {
+export interface BoardProps extends Omit<GanttChartProps, 'model' | 'settings' | 'taskListCollapsed' | 'criticalPathEnabled'> {
   model: BoardModel
   defaultView?: BoardView
   settings?: GanttSettings
+  theme?: BoardTheme
   view?: BoardView
+  /** The theme button is shown only when this is set. */
+  onThemeChange?: (theme: BoardTheme) => void
   onViewChange?: (view: BoardView) => void
   onTaskColumnChanged?: KanbanChartProps['onTaskColumnChanged']
   onKanbanOrderChanged?: KanbanChartProps['onKanbanOrderChanged']
@@ -38,7 +56,9 @@ export function Board({
   model,
   defaultView = 'gantt',
   settings = DEFAULT_SETTINGS,
+  theme = 'light',
   view: viewProp,
+  onThemeChange,
   onViewChange,
   onTaskColumnChanged,
   onKanbanOrderChanged,
@@ -47,6 +67,7 @@ export function Board({
   const { onReady, onTaskMoved, ...chartProps } = ganttProps
   const [internalView, setInternalView] = useState<BoardView>(defaultView)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
+  const [criticalPathEnabled, setCriticalPathEnabled] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useState(settings.listWidth)
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
 
@@ -118,6 +139,14 @@ export function Board({
     setSidebarCollapsed((collapsed) => !collapsed)
   }, [])
 
+  const toggleCriticalPath = useCallback(() => {
+    setCriticalPathEnabled((enabled) => !enabled)
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    onThemeChange?.(theme === 'light' ? 'dark' : 'light')
+  }, [onThemeChange, theme])
+
   const zoomBy = useCallback((factor: number) => {
     const handle = chartHandleRef.current
     if (!handle) {
@@ -135,23 +164,26 @@ export function Board({
   return (
     <div className="arktikum-board">
       <div className="arktikum-board-toolbar">
+        <Logo size={'small'} />
         <IconButton
           onClick={toggleSidebar}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {sidebarCollapsed ? <ExpandIcon /> : <CollapseIcon />}
         </IconButton>
-        <Separator/>
-        <Switcher
-          size={'small'}
-          value={view}
-          onValueChange={handleViewChange}
-        >
-          <SwitcherItem value="gantt">Gantt</SwitcherItem>
-          <SwitcherItem value="kanban">Kanban</SwitcherItem>
-        </Switcher>
         {view === 'gantt' && (
           <>
+            <Separator
+              spaceLeft={0}
+              spaceRight={0}
+            />
+            <IconButton
+              checked={criticalPathEnabled}
+              onClick={toggleCriticalPath}
+              title={criticalPathEnabled ? 'Hide critical path' : 'Show critical path'}
+            >
+              {criticalPathEnabled ? <CriticalPathIcon /> : <CriticalPathOutlineIcon />}
+            </IconButton>
             <Button
               variant="icon"
               onClick={zoomOut}
@@ -176,6 +208,31 @@ export function Board({
             </Button>
           </>
         )}
+        <div className="arktikum-board-toolbar-end">
+          <Switcher
+            size={'small'}
+            value={view}
+            onValueChange={handleViewChange}
+          >
+            <SwitcherItem value="gantt">Gantt</SwitcherItem>
+            <SwitcherItem value="kanban">Kanban</SwitcherItem>
+          </Switcher>
+          {onThemeChange && (
+            <IconButton
+              onClick={toggleTheme}
+              title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+            >
+              {theme === 'light' ? '☾' : '☀'}
+            </IconButton>
+          )}
+          <LinkIcon
+            href={GITHUB_URL}
+            title="GitHub"
+            aria-label="GitHub"
+          >
+            <GitHubIcon width={22} height={22}/>
+          </LinkIcon>
+        </div>
       </div>
       <div className="arktikum-board-content">
         {view === 'kanban' ? (
@@ -197,6 +254,7 @@ export function Board({
             {...chartProps}
             onReady={handleChartReady}
             onTaskMoved={handleTaskMoved}
+            criticalPathEnabled={criticalPathEnabled}
             taskListCollapsed={sidebarCollapsed}
             taskListWidth={sidebarWidth}
             onTaskListWidthChange={setSidebarWidth}

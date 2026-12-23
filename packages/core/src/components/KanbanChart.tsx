@@ -84,6 +84,7 @@ export function KanbanChart({
       <Kanban.Container gap={gap}>
         {!sidebarCollapsed && (
           <Kanban.Sidebar
+            title={""}
             width={listWidth}
             variant={'island'}
             onWidthChange={onSidebarWidthChange}
