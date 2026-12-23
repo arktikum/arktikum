@@ -24,18 +24,6 @@
   margin-left: auto;
 }
 
-.arktikum-board-toolbar .arktikum-board-toolbar-text {
-  width: auto;
-  padding: 0 8px;
-  font-size: 12px;
-}
-
-/* The select has fixed colors for dark toolbars, so they are replaced with the theme ones. */
-.arktikum-board-toolbar-select {
-  flex: none;
-  width: 84px;
-}
-
 .arktikum-board-content {
   display: flex;
   flex: 1;

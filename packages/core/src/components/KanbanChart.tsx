@@ -1,6 +1,7 @@
 import type { TaskId } from '@arktikum/gantt-core'
 import type { CategoryId, ITaskCategory, KanbanController } from '@arktikum/kanban-core'
 
+import { EmptyPlaceholder } from '@arktikum/components-react'
 import { createKanban, UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { Kanban } from '@arktikum/kanban-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
@@ -9,6 +10,7 @@ import type { GanttSettings } from '../settings.ts'
 import type { BoardModel } from '../types/board.ts'
 
 import { getKanbanOrder, sortByKanbanOrder } from '../kanbanOrder.ts'
+import { NoTasksPlaceholder } from './NoTasksPlaceholder.tsx'
 
 export type ColumnRemoveHandler = (column: ITaskCategory, taskCount: number) => boolean | Promise<boolean>
 
@@ -91,6 +93,7 @@ export function KanbanChart({
   )
 
   const listWidth = sidebarWidth ?? settings.listWidth
+  const hasTasks = model.tasks.some((task) => task.type !== 'summary')
 
   return (
     <Kanban
@@ -104,6 +107,13 @@ export function KanbanChart({
             width={listWidth}
             variant={'island'}
             onWidthChange={onSidebarWidthChange}
+            emptyPlaceholder={
+              hasTasks ? (
+                <EmptyPlaceholder title="No unassigned tasks">Tasks without a column appear here.</EmptyPlaceholder>
+              ) : (
+                <NoTasksPlaceholder />
+              )
+            }
           />
         )}
         <Kanban.Board

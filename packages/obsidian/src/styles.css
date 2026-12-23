@@ -41,7 +41,6 @@
   --gantt-bg: var(--background-primary);
   --gantt-font-family: var(--font-interface);
   --gantt-font-size: var(--font-ui-small);
-  --gantt-grid-line: var(--gantt-border);
 
   --kanban-bg: var(--background-primary);
 
@@ -52,6 +51,10 @@
   --slider-thumb-width-active: 12px;
   --slider-thumb-height-active: 12px;
   --slider-thumb-y-active: -3px;
+}
+
+[data-theme='dark'] .gantt-file-view .evg-gantt {
+  --gantt-grid-line: var(--gantt-border);
 }
 
 [data-theme='dark'] .gantt-file-view .evk-kanban {

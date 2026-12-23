@@ -11,6 +11,7 @@ import type { TaskMoveHandler } from '../taskMoves.ts'
 
 import { addTime } from '../date.ts'
 import { watchTaskMoves } from '../taskMoves.ts'
+import { NoTasksPlaceholder } from './NoTasksPlaceholder.tsx'
 
 const SCROLL_PADDING_DAYS = 3
 
@@ -249,6 +250,7 @@ export function GanttChart({
               variant={'island'}
               width={listWidth}
               onWidthChange={onTaskListWidthChange}
+              emptyPlaceholder={<NoTasksPlaceholder />}
             />
           )}
           <Gantt.Chart>

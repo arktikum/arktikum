@@ -8,6 +8,7 @@ import {
   CriticalPathOutlineIcon,
   ExpandIcon,
   GitHubIcon,
+  GroupButton,
   IconButton,
   LinkIcon,
   Logo,
@@ -97,6 +98,7 @@ export function Board({
     zoom: initialState?.zoom,
   }))
   const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, unit, zoom } = state
+  const selectedUnit = unit ?? settings.defaultUnit
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
 
   const updateState = useCallback(
@@ -221,7 +223,6 @@ export function Board({
 
   const zoomIn = useCallback(() => zoomBy(1.25), [zoomBy])
   const zoomOut = useCallback(() => zoomBy(0.8), [zoomBy])
-  const goToToday = useCallback(() => chartHandleRef.current?.scrollToToday(), [])
 
   return (
     <div className="arktikum-board">
@@ -246,45 +247,40 @@ export function Board({
             >
               {criticalPathEnabled ? <CriticalPathIcon /> : <CriticalPathOutlineIcon />}
             </IconButton>
-            <Button
-              variant="icon"
-              onClick={zoomOut}
-              title="Zoom out"
-            >
-              −
-            </Button>
-            <Button
-              variant="icon"
-              onClick={zoomIn}
-              title="Zoom in"
-            >
-              +
-            </Button>
-            <Button
-              variant="icon"
-              className="arktikum-board-toolbar-text"
-              onClick={goToToday}
-              title="Scroll to today"
-            >
-              Today
-            </Button>
-            <div className="arktikum-board-toolbar-select">
-              <Select
-                value={unit ?? settings.defaultUnit}
-                onChange={handleUnitChange}
-                title="Time scale"
-                aria-label="Time scale"
+            <GroupButton aria-label="Zoom">
+              <Button
+                variant="icon"
+                onClick={zoomOut}
+                title="Zoom out"
               >
-                {TIME_SCALE_UNITS.map((item) => (
-                  <option
-                    key={item}
-                    value={item}
-                  >
-                    {TIME_SCALE_UNIT_LABELS[item]}
-                  </option>
-                ))}
-              </Select>
-            </div>
+                −
+              </Button>
+              <Button
+                variant="icon"
+                onClick={zoomIn}
+                title="Zoom in"
+              >
+                +
+              </Button>
+            </GroupButton>
+            <Select
+              width="fitContent"
+              divider
+              selectedLabel={TIME_SCALE_UNIT_LABELS[selectedUnit].charAt(0)}
+              value={selectedUnit}
+              onChange={handleUnitChange}
+              title="Time scale"
+              aria-label="Time scale"
+            >
+              {TIME_SCALE_UNITS.map((item) => (
+                <option
+                  key={item}
+                  value={item}
+                >
+                  {TIME_SCALE_UNIT_LABELS[item]}
+                </option>
+              ))}
+            </Select>
           </>
         )}
         <div className="arktikum-board-toolbar-end">
