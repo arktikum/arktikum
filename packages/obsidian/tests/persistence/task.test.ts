@@ -40,8 +40,13 @@ describe('parseTaskMeta', () => {
     assert.equal(task.category, 'in-progress')
   })
 
-  it('ignores an unknown category', () => {
-    const task = parseTaskMeta(withFrontmatter('category: someday'), 'file-name')
+  it('reads a custom category', () => {
+    assert.equal(parseTaskMeta(withFrontmatter('category: someday'), 'file-name').category, 'someday')
+    assert.equal(parseTaskMeta(withFrontmatter('category: 1'), 'file-name').category, '1')
+  })
+
+  it('has no category when the task is unassigned', () => {
+    const task = parseTaskMeta(withFrontmatter('category: unassigned'), 'file-name')
 
     assert.equal(task.category, undefined)
   })

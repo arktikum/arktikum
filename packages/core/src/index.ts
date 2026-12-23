@@ -14,6 +14,6 @@ export type { GanttSettings } from './settings.ts'
 
 export type { TaskMove, TaskMoveHandler, TaskPosition } from './taskMoves.ts'
 
-export type { GanttFileMeta, ProjectModel, TaskDependency, TaskMeta } from './model.ts'
+export type { GanttFileMeta, KanbanColumn, ProjectModel, TaskDependency, TaskMeta } from './model.ts'
 
 export { addTime, parseDate } from './date.ts'

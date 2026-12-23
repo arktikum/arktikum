@@ -1,4 +1,4 @@
-import type { GanttFileMeta } from '@arktikum/arktikum-core'
+import type { GanttFileMeta, KanbanColumn } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependencyInput } from '@arktikum/gantt-core'
 import type { Vault } from 'obsidian'
@@ -7,9 +7,15 @@ import { addTime, parseDate } from '@arktikum/arktikum-core'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { TFile, TFolder } from 'obsidian'
 
+import { addMissingColumns, DEFAULT_COLUMNS, toBoardColumns } from './kanbanColumns.ts'
 import { parseTaskMeta } from './persistence/task.ts'
-import { TASK_CATEGORIES } from './taskCategories.ts'
 import { sortByTaskOrder, toVaultPaths } from './taskOrder.ts'
+
+export interface ProjectBoard {
+  model: BoardModel
+  /** The given columns, plus the ones that were only found in tasks. */
+  columns: readonly KanbanColumn[]
+}
 
 interface PendingDependency {
   predecessorRef: string
@@ -24,14 +30,16 @@ interface PendingDependency {
  * Every subfolder becomes a summary task (the project folder itself is not shown), every markdown file becomes a task
  * (or milestone) driven by its frontmatter. The Kanban column comes from the
  * task's category; tasks without one are unassigned and shown in the sidebar.
+ * A category without a column gets a new one.
  * Typed dependencies come from task frontmatter.
  */
 export async function buildBoardModel(
   vault: Vault,
   folderPath: string,
   order: readonly string[] = [],
-  kanbanOrder: readonly string[] = []
-): Promise<BoardModel> {
+  kanbanOrder: readonly string[] = [],
+  projectColumns: readonly KanbanColumn[] = DEFAULT_COLUMNS
+): Promise<ProjectBoard> {
   const folder = resolveFolder(vault, folderPath)
   const projectName = folder.path === vault.getRoot().path ? vault.getName() : folder.name
 
@@ -123,16 +131,21 @@ export async function buildBoardModel(
     }
   }
 
+  // Summary tasks have no Kanban card, so they don't need a column.
+  const usedColumnIds = tasks.filter((task) => task.type !== 'summary').map((task) => String(task.columnId))
+  const columns = addMissingColumns(projectColumns, usedColumnIds)
+
   const { start, end } = computeTimelineRange(tasks)
-  return {
+  const model: BoardModel = {
     name: projectName,
-    columns: TASK_CATEGORIES,
+    columns: toBoardColumns(columns),
     tasks,
     dependencies,
     kanbanOrder: toVaultPaths(kanbanOrder, folder.path),
     start,
     end,
   }
+  return { model, columns }
 }
 
 function computeTimelineRange(tasks: readonly BoardTaskInput[]): { end?: Date; start?: Date } {

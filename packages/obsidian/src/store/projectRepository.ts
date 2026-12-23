@@ -1,3 +1,4 @@
+import type { KanbanColumn } from '@arktikum/arktikum-core'
 import type { TimeScaleUnit } from '@arktikum/gantt-core'
 
 import { App, TFile } from 'obsidian'
@@ -21,5 +22,9 @@ export class ProjectRepository {
 
   async setKanbanOrder(file: TFile, kanbanOrder: string[]): Promise<void> {
     await updateGanttFileMeta(this._app, file, () => ({ kanbanOrder }))
+  }
+
+  async setColumns(file: TFile, columns: readonly KanbanColumn[]): Promise<void> {
+    await updateGanttFileMeta(this._app, file, () => ({ columns }))
   }
 }

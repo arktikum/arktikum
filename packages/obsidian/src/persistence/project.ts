@@ -1,9 +1,11 @@
-import { GanttFileMeta } from '@arktikum/arktikum-core'
+import { GanttFileMeta, KanbanColumn } from '@arktikum/arktikum-core'
 import { TimeScaleUnit } from '@arktikum/gantt-core'
-import { App, parseYaml, TFile } from 'obsidian'
+import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
+import { App, parseYaml, stringifyYaml, TFile } from 'obsidian'
 
+import { createColumn } from '../kanbanColumns.ts'
 import { extractFrontmatter, updateFrontmatterFromState } from './parse/frontmatter.ts'
-import { asRecord, asString, asStringArray } from './parse/primitives.ts'
+import { asId, asRecord, asString, asStringArray } from './parse/primitives.ts'
 
 export async function updateGanttFileMeta(
   app: App,
@@ -16,6 +18,10 @@ export async function updateGanttFileMeta(
       ...newValue,
     }
   })
+}
+
+export function stringifyGanttFileMeta(meta: GanttFileMeta): string {
+  return `---\n${stringifyYaml(meta).trim()}\n---\n`
 }
 
 export function parseGanttFileMeta(content: string): GanttFileMeta {
@@ -39,7 +45,25 @@ export function parseGanttFileMetaFromRecord(value: Record<string, unknown>): Ga
     unit: parseTimeScaleUnit(value['unit']),
     order: asStringArray(value['order']),
     kanbanOrder: asStringArray(value['kanbanOrder']),
+    columns: parseColumns(value['columns']),
   }
+}
+
+function parseColumns(value: unknown): KanbanColumn[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined
+  }
+
+  const columns: KanbanColumn[] = []
+  for (const item of value) {
+    const record = asRecord(item)
+    const id = asId(record?.['id'])
+    if (id === undefined || id === UNASSIGNED_CATEGORY_ID || columns.some((column) => column.id === id)) {
+      continue
+    }
+    columns.push(createColumn(id, columns, { name: asId(record?.['name']), color: asString(record?.['color']) }))
+  }
+  return columns
 }
 
 export function parseTimeScaleUnit(value: unknown): TimeScaleUnit | undefined {

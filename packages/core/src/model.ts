@@ -12,9 +12,16 @@ export interface TaskMeta {
   end?: string
   progress?: number
   type?: 'task' | 'milestone' | 'summary'
-  category?: 'todo' | 'in-progress' | 'done'
+  /** Id of the task's Kanban column. */
+  category?: string
   depends?: TaskDependency[]
   dependencies?: TaskDependency[]
+}
+
+export interface KanbanColumn {
+  id: string
+  name: string
+  color: string
 }
 
 export interface GanttFileMeta {
@@ -25,6 +32,8 @@ export interface GanttFileMeta {
   order?: string[]
   /** Kanban cards from top to bottom, as paths relative to the project folder. One list for all columns. */
   kanbanOrder?: string[]
+  /** Kanban columns from left to right. */
+  columns?: readonly KanbanColumn[]
 }
 
 export interface ProjectModel {

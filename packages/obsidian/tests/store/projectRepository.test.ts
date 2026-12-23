@@ -47,4 +47,15 @@ describe('ProjectRepository', () => {
       withFrontmatter('order:', '  - a.md', '  - b.md', 'kanbanOrder:', '  - b.md', '  - a.md')
     )
   })
+
+  it('saves columns and keeps the other fields', async () => {
+    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40'))
+
+    await new ProjectRepository(app).setColumns(file, [{ id: 'todo', name: 'To Do', color: '#8b8b8b' }])
+
+    assert.equal(
+      readContent(),
+      withFrontmatter('zoom: 40', 'columns:', '  - id: todo', '    name: To Do', '    color: "#8b8b8b"')
+    )
+  })
 })

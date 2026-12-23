@@ -1,4 +1,4 @@
-import type { GanttChartHandle, TaskMove } from '@arktikum/arktikum-core'
+import type { GanttChartHandle, KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
 import type { BoardModel } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client'
 
 import type ArktikumGanttPlugin from './main'
 
+import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { buildBoardModel, resolveProjectFolder } from './model'
 import { parseGanttFileMeta } from './persistence/project.ts'
 import { ProjectRepository } from './store/projectRepository.ts'
@@ -38,6 +39,7 @@ export class GanttFileView extends FileView {
   private initialUnit: TimeScaleUnit | undefined
   private taskOrder: string[] = []
   private kanbanOrder: string[] = []
+  private columns: readonly KanbanColumn[] = DEFAULT_COLUMNS
 
   private chartHandle: GanttChartHandle | null = null
   private scaleActionEl: HTMLElement | null = null
@@ -81,6 +83,7 @@ export class GanttFileView extends FileView {
     this.initialUnit = meta.unit
     this.taskOrder = meta.order ?? []
     this.kanbanOrder = meta.kanbanOrder ?? []
+    this.columns = meta.columns ?? DEFAULT_COLUMNS
     this.updateScaleIcon()
     this.render()
   }
@@ -156,8 +159,22 @@ export class GanttFileView extends FileView {
     })
   }
 
-  private readonly loadModel = (path: string): Promise<BoardModel> => {
-    return buildBoardModel(this.plugin.app.vault, path, this.taskOrder, this.kanbanOrder)
+  private readonly loadModel = async (path: string): Promise<BoardModel> => {
+    const { file, columns: savedColumns } = this
+    const { model, columns } = await buildBoardModel(
+      this.plugin.app.vault,
+      path,
+      this.taskOrder,
+      this.kanbanOrder,
+      savedColumns
+    )
+
+    // Another project may have been opened while the tasks were loading.
+    if (file && file === this.file && columns !== savedColumns) {
+      this.columns = columns
+      this.notifyOnError(this.projectRepository.setColumns(file, columns), 'Kanban columns')
+    }
+    return model
   }
 
   private ensureToolbarActions(): void {

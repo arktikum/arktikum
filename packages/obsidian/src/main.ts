@@ -5,6 +5,8 @@ import { DEFAULT_SETTINGS, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
 import { addIcon, Plugin, TFile, TFolder } from 'obsidian'
 
 import { GANTT_FILE_VIEW_TYPE, GanttFileView } from './file-view'
+import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
+import { stringifyGanttFileMeta } from './persistence/project.ts'
 import { GanttSettingTab } from './settings-tab'
 
 import '@arktikum/arktikum-core/styles.css'
@@ -113,7 +115,10 @@ export default class ArktikumGanttPlugin extends Plugin {
       suffix += 1
     }
 
-    const file: TFile = await vault.create(path, `---\nfolder: ${folderPath}\n---\n`)
+    const file: TFile = await vault.create(
+      path,
+      stringifyGanttFileMeta({ folder: folderPath, columns: DEFAULT_COLUMNS })
+    )
     await workspace.getLeaf('tab').openFile(file, { active: true, eState: { rename: 'all' } })
   }
 }

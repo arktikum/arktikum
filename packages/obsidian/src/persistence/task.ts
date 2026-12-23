@@ -1,9 +1,10 @@
 import { TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
 import { DependencyType } from '@arktikum/gantt-core'
+import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { App, TFile } from 'obsidian'
 
 import { parseFrontmatter, updateFrontmatterFromState } from './parse/frontmatter.ts'
-import { asNumber, asString, asStringArray } from './parse/primitives.ts'
+import { asId, asNumber, asString, asStringArray } from './parse/primitives.ts'
 
 export type TaskMetaPatch = Partial<TaskMeta>
 
@@ -75,10 +76,8 @@ function parseTaskType(value: unknown): TaskMeta['type'] {
 }
 
 export function parseTaskCategory(value: unknown): TaskMeta['category'] {
-  if (value === 'todo' || value === 'in-progress' || value === 'done') {
-    return value
-  }
-  return undefined
+  const category = asId(value)
+  return category === UNASSIGNED_CATEGORY_ID ? undefined : category
 }
 
 function stringifyDependency(dependency: TaskDependency): string {
