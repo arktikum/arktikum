@@ -1,11 +1,11 @@
 import type { GanttChartHandle, KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
-import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { DependencyType, IDependency, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 import type { WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
-import { BoardApp, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
+import { BoardApp, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
 import { FileView, Menu, Notice, setIcon, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
@@ -21,15 +21,6 @@ import { TaskRepository } from './store/taskRepository.ts'
 import { toTaskOrder } from './taskOrder.ts'
 
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
-
-const UNIT_LABELS: Record<TimeScaleUnit, string> = {
-  hour: 'Hour',
-  day: 'Day',
-  week: 'Week',
-  month: 'Month',
-  quarter: 'Quarter',
-  year: 'Year',
-}
 
 export class GanttFileView extends FileView {
   private readonly projectRepository: ProjectRepository
@@ -256,7 +247,7 @@ export class GanttFileView extends FileView {
     for (const unit of TIME_SCALE_UNITS) {
       menu.addItem((item) => {
         item
-          .setTitle(UNIT_LABELS[unit])
+          .setTitle(TIME_SCALE_UNIT_LABELS[unit])
           .setIcon(`gantt-scale-${unit}`)
           .onClick(() => this.chartHandle?.setUnit(unit))
       })

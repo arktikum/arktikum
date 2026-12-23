@@ -53,3 +53,8 @@
   --slider-thumb-height-active: 12px;
   --slider-thumb-y-active: -3px;
 }
+
+[data-theme='dark'] .gantt-file-view .evk-kanban {
+  --kanban-column-bg: var(--background-primary);
+  --kanban-card-bg: var(--background-secondary);
+}

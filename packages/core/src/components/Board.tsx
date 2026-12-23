@@ -11,11 +11,12 @@ import {
   IconButton,
   LinkIcon,
   Logo,
+  Select,
   Separator,
   Switcher,
   SwitcherItem,
 } from '@arktikum/components-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
@@ -24,7 +25,7 @@ import type { BoardModel } from '../types/board.ts'
 import type { GanttChartHandle } from './GanttChart.tsx'
 import type { ColumnRemoveHandler } from './KanbanChart.tsx'
 
-import { DEFAULT_SETTINGS } from '../settings.ts'
+import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../settings.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
 import { GanttChart } from './GanttChart.tsx'
 import { KanbanChart } from './KanbanChart.tsx'
@@ -203,6 +204,11 @@ export function Board({
     onThemeChange?.(theme === 'light' ? 'dark' : 'light')
   }, [onThemeChange, theme])
 
+  const handleUnitChange = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) => updateState({ unit: event.target.value as TimeScaleUnit }),
+    [updateState]
+  )
+
   const zoomBy = useCallback((factor: number) => {
     const handle = chartHandleRef.current
     if (!handle) {
@@ -262,6 +268,23 @@ export function Board({
             >
               Today
             </Button>
+            <div className="arktikum-board-toolbar-select">
+              <Select
+                value={unit ?? settings.defaultUnit}
+                onChange={handleUnitChange}
+                title="Time scale"
+                aria-label="Time scale"
+              >
+                {TIME_SCALE_UNITS.map((item) => (
+                  <option
+                    key={item}
+                    value={item}
+                  >
+                    {TIME_SCALE_UNIT_LABELS[item]}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </>
         )}
         <div className="arktikum-board-toolbar-end">
