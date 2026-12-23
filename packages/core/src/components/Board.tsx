@@ -1,4 +1,4 @@
-import type { TaskId } from '@arktikum/gantt-core'
+import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
 import {
@@ -19,10 +19,9 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
-import type { TaskMove } from '../taskMoves.ts'
+import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
 import type { BoardModel } from '../types/board.ts'
-import type { GanttChartHandle, GanttChartProps } from './GanttChart.tsx'
-import type { KanbanChartProps } from './KanbanChart.tsx'
+import type { GanttChartHandle } from './GanttChart.tsx'
 
 import { DEFAULT_SETTINGS } from '../settings.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
@@ -37,20 +36,28 @@ export type BoardTheme = 'light' | 'dark'
 const MIN_ZOOM = 5
 const MAX_ZOOM = 200
 const GAP = 8
+const IN_PROGRESS_COLUMN_ID: CategoryId = 'in-progress'
+const DONE_COLUMN_ID: CategoryId = 'done'
 const GITHUB_URL = 'https://github.com/arktikum/arktikum'
 
-export interface BoardProps
-  extends Omit<GanttChartProps, 'model' | 'settings' | 'taskListCollapsed' | 'criticalPathEnabled'> {
+export interface BoardProps {
   model: BoardModel
   defaultView?: BoardView
   settings?: GanttSettings
   theme?: BoardTheme
   view?: BoardView
+  unit?: TimeScaleUnit
+  zoom?: number
   branded?: boolean
   onThemeChange?: (theme: BoardTheme) => void
   onViewChange?: (view: BoardView) => void
-  onTaskColumnChanged?: KanbanChartProps['onTaskColumnChanged']
-  onKanbanOrderChanged?: KanbanChartProps['onKanbanOrderChanged']
+  onReady?: (handle: GanttChartHandle | null) => void
+  onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onTaskMoved?: TaskMoveHandler
+  onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
+  onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
+  onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
+  onKanbanOrderChanged?: (order: readonly TaskId[]) => void
 }
 
 export function Board({
@@ -59,14 +66,19 @@ export function Board({
   settings = DEFAULT_SETTINGS,
   theme = 'light',
   view: viewProp,
+  unit,
+  zoom,
   branded,
   onThemeChange,
   onViewChange,
+  onReady,
+  onTaskDragEnd,
+  onTaskMoved,
+  onConnectionCreated,
+  onDependenciesRemoved,
   onTaskColumnChanged,
   onKanbanOrderChanged,
-  ...ganttProps
 }: BoardProps) {
-  const { onReady, onTaskMoved, ...chartProps } = ganttProps
   const [internalView, setInternalView] = useState<BoardView>(defaultView)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
   const [criticalPathEnabled, setCriticalPathEnabled] = useState(false)
@@ -108,6 +120,19 @@ export function Board({
       onTaskColumnChanged?.(taskId, columnId)
     },
     [onTaskColumnChanged]
+  )
+
+  const handleTaskFinishedChange = useCallback(
+    (taskId: TaskId, finished: boolean) => {
+      const columnId = finished ? DONE_COLUMN_ID : IN_PROGRESS_COLUMN_ID
+      // The columns come from the project, so it may not have this one.
+      if (!model.columns.some((column) => column.id === columnId)) {
+        return
+      }
+      chartHandleRef.current?.setTaskCategory(taskId, columnId)
+      handleTaskColumnChanged(taskId, columnId)
+    },
+    [handleTaskColumnChanged, model]
   )
 
   const handleKanbanOrderChanged = useCallback(
@@ -258,9 +283,14 @@ export function Board({
             model={ganttModel}
             settings={settings}
             gap={GAP}
-            {...chartProps}
+            unit={unit}
+            zoom={zoom}
             onReady={handleChartReady}
+            onTaskDragEnd={onTaskDragEnd}
             onTaskMoved={handleTaskMoved}
+            onConnectionCreated={onConnectionCreated}
+            onDependenciesRemoved={onDependenciesRemoved}
+            onTaskFinishedChange={handleTaskFinishedChange}
             criticalPathEnabled={criticalPathEnabled}
             taskListCollapsed={sidebarCollapsed}
             taskListWidth={sidebarWidth}
@@ -278,7 +308,11 @@ function toGanttModel(model: BoardModel): ProjectModel {
     name: model.name,
     start: model.start,
     end: model.end,
-    tasks: model.tasks.map(({ columnId, ...task }) => ({ ...task, categoryId: columnId })),
+    tasks: model.tasks.map(({ columnId, ...task }) => ({
+      ...task,
+      categoryId: columnId,
+      finished: columnId === undefined ? task.finished : columnId === DONE_COLUMN_ID,
+    })),
     categories: model.columns,
     dependencies: model.dependencies ?? [],
   }

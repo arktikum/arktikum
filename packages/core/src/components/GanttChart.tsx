@@ -1,4 +1,4 @@
-import type { DependencyType, IDependency, ITaskInput, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { CategoryId, DependencyType, IDependency, ITaskInput, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { CSSProperties } from 'react'
 
 import { createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
@@ -18,6 +18,7 @@ export interface GanttChartHandle {
   getUnit(): TimeScaleUnit
   getZoom(): number
   scrollToToday(): void
+  setTaskCategory(taskId: TaskId, categoryId: CategoryId): void
   setUnit(unit: TimeScaleUnit): void
   setZoom(zoom: number): void
 }
@@ -27,6 +28,7 @@ export interface GanttChartProps {
   settings: GanttSettings
   onReady?: (handle: GanttChartHandle | null) => void
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onTaskFinishedChange?: (taskId: TaskId, finished: boolean) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskMoved?: TaskMoveHandler
@@ -44,6 +46,7 @@ export function GanttChart({
   settings,
   onReady,
   onTaskDragEnd,
+  onTaskFinishedChange,
   onConnectionCreated,
   onDependenciesRemoved,
   onTaskMoved,
@@ -132,6 +135,7 @@ export function GanttChart({
     onReady?.({
       setZoom: (nextZoom) => controller.setZoom(nextZoom),
       setUnit: (nextUnit) => controller.setTimeScaleUnit(nextUnit),
+      setTaskCategory: (taskId, categoryId) => controller.updateTask(taskId, { categoryId }),
       getZoom: () => controller.getTimelineConfig().pixelsPerUnit,
       getUnit: () => controller.getTimelineConfig().unit,
       scrollToToday: () => controller.scrollToToday(),
@@ -218,7 +222,10 @@ export function GanttChart({
             <Gantt.TimelineHeader />
             <Gantt.ScrollContainer>
               <Gantt.Grid />
-              <Gantt.TaskBars onTaskDragEnd={handleTaskDragEnd} />
+              <Gantt.TaskBars
+                onTaskDragEnd={handleTaskDragEnd}
+                onTaskFinishedChange={onTaskFinishedChange}
+              />
               <Gantt.Dependencies />
             </Gantt.ScrollContainer>
           </Gantt.Chart>
