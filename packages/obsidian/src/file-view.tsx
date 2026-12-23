@@ -13,6 +13,7 @@ import type ArktikumGanttPlugin from './main'
 import type { SavedViewState } from './persistence/viewState.ts'
 
 import { confirm } from './confirmModal.ts'
+import { ARKTIKUM_ICON_ID } from './icons.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { buildBoardModel, resolveProjectFolder } from './model'
 import { parseGanttFileMeta } from './persistence/project.ts'
@@ -55,7 +56,7 @@ export class GanttFileView extends FileView {
   }
 
   getIcon(): string {
-    return 'gantt-chart'
+    return ARKTIKUM_ICON_ID
   }
 
   canAcceptExtension(extension: string): boolean {

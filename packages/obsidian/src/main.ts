@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
 import { addIcon, Plugin, TFile, TFolder } from 'obsidian'
 
 import { GANTT_FILE_VIEW_TYPE, GanttFileView } from './file-view'
+import { ARKTIKUM_ICON_ID, ARKTIKUM_ICON_SVG } from './icons.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { stringifyGanttFileMeta } from './persistence/project.ts'
 import { GanttSettingTab } from './settings-tab'
@@ -34,6 +35,7 @@ export default class ArktikumGanttPlugin extends Plugin {
 
     this.syncTheme()
 
+    addIcon(ARKTIKUM_ICON_ID, ARKTIKUM_ICON_SVG)
     for (const unit of TIME_SCALE_UNITS) {
       addIcon(`gantt-scale-${unit}`, scaleIconSvg(UNIT_LETTERS[unit]))
     }
