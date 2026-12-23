@@ -127,6 +127,16 @@ export function Board({
 
   const ganttModel = useMemo(() => toGanttModel(currentModel), [currentModel])
 
+  const handleTaskDragEnd = useCallback(
+    (taskId: TaskId, startDate: Date, endDate: Date) => {
+      latestRef.current.tasks = latestRef.current.tasks.map((task) =>
+        task.id === taskId ? { ...task, startDate, endDate } : task
+      )
+      onTaskDragEnd?.(taskId, startDate, endDate)
+    },
+    [onTaskDragEnd]
+  )
+
   const handleTaskMoved = useCallback(
     (move: TaskMove): boolean => {
       const isAccepted = onTaskMoved?.(move) ?? true
@@ -350,7 +360,7 @@ export function Board({
             zoom={zoom}
             onScaleChange={updateState}
             onReady={handleChartReady}
-            onTaskDragEnd={onTaskDragEnd}
+            onTaskDragEnd={handleTaskDragEnd}
             onTaskMoved={handleTaskMoved}
             onConnectionCreated={onConnectionCreated}
             onDependenciesRemoved={onDependenciesRemoved}
