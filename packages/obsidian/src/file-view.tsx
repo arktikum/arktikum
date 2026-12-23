@@ -1,5 +1,5 @@
 import type { GanttChartHandle, KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
-import type { BoardModel } from '@arktikum/arktikum-core/board'
+import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 import type { WorkspaceLeaf } from 'obsidian'
@@ -10,6 +10,7 @@ import { FileView, Menu, Notice, setIcon, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
 import type ArktikumGanttPlugin from './main'
+import type { SavedViewState } from './persistence/viewState.ts'
 
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { buildBoardModel, resolveProjectFolder } from './model'
@@ -35,8 +36,7 @@ export class GanttFileView extends FileView {
 
   private root: Root | null = null
   private projectPath: string | null = null
-  private initialZoom: number | undefined
-  private initialUnit: TimeScaleUnit | undefined
+  private viewState: SavedViewState = {}
   private taskOrder: string[] = []
   private kanbanOrder: string[] = []
   private columns: readonly KanbanColumn[] = DEFAULT_COLUMNS
@@ -79,8 +79,12 @@ export class GanttFileView extends FileView {
     const content = await this.plugin.app.vault.cachedRead(file)
     const meta = parseGanttFileMeta(content)
     this.projectPath = resolveProjectFolder(file, meta)
-    this.initialZoom = meta.zoom
-    this.initialUnit = meta.unit
+    const savedState = this.plugin.viewStateRepository.getState(this.leaf, file)
+    this.viewState = {
+      ...savedState,
+      zoom: savedState.zoom ?? meta.zoom,
+      unit: savedState.unit ?? meta.unit,
+    }
     this.taskOrder = meta.order ?? []
     this.kanbanOrder = meta.kanbanOrder ?? []
     this.columns = meta.columns ?? DEFAULT_COLUMNS
@@ -103,6 +107,14 @@ export class GanttFileView extends FileView {
 
   private readonly handleChartReady = (handle: GanttChartHandle | null): void => {
     this.chartHandle = handle
+    this.updateScaleIcon()
+  }
+
+  private readonly handleStateChange = (changes: Partial<BoardViewState>): void => {
+    this.viewState = { ...this.viewState, ...changes }
+    if (this.file) {
+      this.plugin.viewStateRepository.updateState(this.leaf, this.file, changes)
+    }
     this.updateScaleIcon()
   }
 
@@ -208,11 +220,9 @@ export class GanttFileView extends FileView {
   }
 
   private zoomBy(factor: number): void {
-    const current = this.chartHandle?.getZoom() ?? this.initialZoom ?? this.plugin.settings.defaultZoom
-    const next = Math.max(5, Math.min(200, Math.round(current * factor)))
-    this.chartHandle?.setZoom(next)
-    if (this.file) {
-      this.notifyOnError(this.projectRepository.setZoom(this.file, next), 'zoom')
+    if (this.chartHandle) {
+      const next = Math.max(5, Math.min(200, Math.round(this.chartHandle.getZoom() * factor)))
+      this.chartHandle.setZoom(next)
     }
   }
 
@@ -224,13 +234,7 @@ export class GanttFileView extends FileView {
         item
           .setTitle(UNIT_LABELS[unit])
           .setIcon(`gantt-scale-${unit}`)
-          .onClick(() => {
-            this.chartHandle?.setUnit(unit)
-            if (this.file) {
-              this.notifyOnError(this.projectRepository.setUnit(this.file, unit), 'time scale')
-            }
-            this.updateScaleIcon()
-          })
+          .onClick(() => this.chartHandle?.setUnit(unit))
       })
     }
 
@@ -238,7 +242,7 @@ export class GanttFileView extends FileView {
   }
 
   private updateScaleIcon(): void {
-    const unit = this.chartHandle?.getUnit() ?? this.initialUnit ?? this.plugin.settings.defaultUnit
+    const unit = this.chartHandle?.getUnit() ?? this.viewState.unit ?? this.plugin.settings.defaultUnit
     if (this.scaleActionEl) {
       setIcon(this.scaleActionEl, `gantt-scale-${unit}`)
     }
@@ -265,8 +269,8 @@ export class GanttFileView extends FileView {
         onTaskColumnChanged={this.handleTaskColumnChanged}
         onKanbanOrderChanged={this.handleKanbanOrderChanged}
         onTaskNavigation={this.handleTaskNavigation}
-        unit={this.initialUnit}
-        zoom={this.initialZoom}
+        initialState={this.viewState}
+        onStateChange={this.handleStateChange}
       />
     )
   }

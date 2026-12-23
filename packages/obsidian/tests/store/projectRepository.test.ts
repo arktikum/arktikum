@@ -5,27 +5,6 @@ import { ProjectRepository } from '../../src/store/projectRepository.ts'
 import { createVault, withFrontmatter } from '../mocks/vault.ts'
 
 describe('ProjectRepository', () => {
-  it('saves zoom and keeps the other fields', async () => {
-    const { app, file, readContent } = createVault(
-      'project.gantt',
-      withFrontmatter('zoom: 40', 'unit: fortnight', 'tags: work')
-    )
-
-    await new ProjectRepository(app).setZoom(file, 50)
-
-    assert.equal(readContent(), withFrontmatter('zoom: 50', 'unit: fortnight', 'tags: work'))
-  })
-
-  it('saves unit and keeps the other fields', async () => {
-    const { app, file, readContent } = createVault(
-      'project.gantt',
-      withFrontmatter('zoom: wide', 'unit: day', 'tags: work')
-    )
-
-    await new ProjectRepository(app).setUnit(file, 'week')
-
-    assert.equal(readContent(), withFrontmatter('zoom: wide', 'unit: week', 'tags: work'))
-  })
   it('saves task order and keeps the other fields', async () => {
     const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40', 'tags: work'))
 

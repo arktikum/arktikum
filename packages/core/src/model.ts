@@ -26,6 +26,7 @@ export interface KanbanColumn {
 
 export interface GanttFileMeta {
   folder?: string
+  /** Used until the user changes the zoom or the unit on the board. */
   zoom?: number
   unit?: TimeScaleUnit
   /** Paths relative to the project folder, from top to bottom. */

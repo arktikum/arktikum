@@ -23,6 +23,11 @@ export interface GanttChartHandle {
   setZoom(zoom: number): void
 }
 
+export interface GanttChartScale {
+  unit: TimeScaleUnit
+  zoom: number
+}
+
 export interface GanttChartProps {
   model: ProjectModel
   settings: GanttSettings
@@ -34,6 +39,7 @@ export interface GanttChartProps {
   onTaskMoved?: TaskMoveHandler
   unit?: TimeScaleUnit
   zoom?: number
+  onScaleChange?: (scale: GanttChartScale) => void
   gap?: number
   criticalPathEnabled?: boolean
   taskListCollapsed?: boolean
@@ -52,6 +58,7 @@ export function GanttChart({
   onTaskMoved,
   unit,
   zoom,
+  onScaleChange,
   gap,
   criticalPathEnabled = true,
   taskListCollapsed,
@@ -91,7 +98,33 @@ export function GanttChart({
     }
 
     return { controller, dependencyGraph, taskStore }
-  }, [model, settings, unit, zoom])
+    // The unit and zoom are only the initial ones here. Later changes are applied by the effect below,
+    // because a new controller would lose the scroll position and selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [model, settings])
+
+  useEffect(() => {
+    const current = controller.getTimelineConfig()
+    const nextUnit = unit ?? current.unit
+    const nextZoom = zoom ?? current.pixelsPerUnit
+    if (nextUnit !== current.unit || nextZoom !== current.pixelsPerUnit) {
+      controller.setTimelineConfig({ unit: nextUnit, pixelsPerUnit: nextZoom })
+    }
+  }, [controller, unit, zoom])
+
+  const onScaleChangeRef = useRef(onScaleChange)
+
+  useEffect(() => {
+    onScaleChangeRef.current = onScaleChange
+  }, [onScaleChange])
+
+  useEffect(
+    () =>
+      controller.on('timeline:changed', ({ config }) =>
+        onScaleChangeRef.current?.({ unit: config.unit, zoom: config.pixelsPerUnit })
+      ),
+    [controller]
+  )
 
   useEffect(() => {
     controller.setCriticalPathEnabled(criticalPathEnabled)

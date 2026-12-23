@@ -1,0 +1,77 @@
+import type { App, WorkspaceLeaf } from 'obsidian'
+
+import assert from 'node:assert/strict'
+import { TFile } from 'obsidian'
+import { describe, it } from 'vitest'
+
+import { ViewStateRepository } from '../../src/store/viewStateRepository.ts'
+
+function createApp(): App {
+  const storage = new Map<string, string>()
+  return {
+    loadLocalStorage: (key: string) => JSON.parse(storage.get(key) ?? 'null'),
+    saveLocalStorage: (key: string, data: unknown) => storage.set(key, JSON.stringify(data)),
+  } as unknown as App
+}
+
+const createLeaf = (): WorkspaceLeaf => ({}) as WorkspaceLeaf
+const createFile = (path: string): TFile => Object.assign(new TFile(), { path })
+
+describe('ViewStateRepository', () => {
+  it('restores the state in the same tab and keeps earlier changes', () => {
+    const repository = new ViewStateRepository(createApp())
+    const [leaf, file] = [createLeaf(), createFile('Work.gantt')]
+
+    repository.updateState(leaf, file, { view: 'kanban' })
+    repository.updateState(leaf, file, { zoom: 50 })
+
+    assert.equal(repository.getState(leaf, file).view, 'kanban')
+    assert.equal(repository.getState(leaf, file).zoom, 50)
+  })
+
+  it('keeps the state of two tabs with the same project apart', () => {
+    const repository = new ViewStateRepository(createApp())
+    const [first, second, file] = [createLeaf(), createLeaf(), createFile('Work.gantt')]
+    repository.getState(first, file)
+
+    repository.updateState(second, file, { view: 'kanban' })
+
+    assert.equal(repository.getState(first, file).view, undefined)
+    assert.equal(repository.getState(second, file).view, 'kanban')
+  })
+
+  it('uses the latest state of the project in a new tab and after a restart', () => {
+    const app = createApp()
+    const file = createFile('Work.gantt')
+    const repository = new ViewStateRepository(app)
+    repository.updateState(createLeaf(), file, { view: 'kanban', unit: 'week' })
+
+    for (const current of [repository, new ViewStateRepository(app)]) {
+      const state = current.getState(createLeaf(), file)
+      assert.equal(state.view, 'kanban')
+      assert.equal(state.unit, 'week')
+    }
+  })
+
+  it('follows a renamed file or folder', () => {
+    const repository = new ViewStateRepository(createApp())
+    repository.updateState(createLeaf(), createFile('Work/Plan.gantt'), { zoom: 50 })
+    repository.updateState(createLeaf(), createFile('Workshop/Plan.gantt'), { zoom: 60 })
+
+    repository.handleRename('Work', 'Job')
+    repository.handleRename('Job/Plan.gantt', 'Job/New.gantt')
+
+    assert.equal(repository.getState(createLeaf(), createFile('Job/New.gantt')).zoom, 50)
+    assert.equal(repository.getState(createLeaf(), createFile('Work/Plan.gantt')).zoom, undefined)
+    assert.equal(repository.getState(createLeaf(), createFile('Workshop/Plan.gantt')).zoom, 60)
+  })
+
+  it('forgets a deleted file', () => {
+    const repository = new ViewStateRepository(createApp())
+    repository.updateState(createLeaf(), createFile('Work.gantt'), { zoom: 50 })
+
+    repository.handleDelete('Work.gantt')
+
+    assert.equal(repository.getState(createLeaf(), createFile('Work.gantt')).zoom, undefined)
+  })
+})

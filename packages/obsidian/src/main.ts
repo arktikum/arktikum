@@ -8,6 +8,7 @@ import { GANTT_FILE_VIEW_TYPE, GanttFileView } from './file-view'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { stringifyGanttFileMeta } from './persistence/project.ts'
 import { GanttSettingTab } from './settings-tab'
+import { ViewStateRepository } from './store/viewStateRepository.ts'
 
 import '@arktikum/arktikum-core/styles.css'
 import '@arktikum/components-react/styles.css'
@@ -26,6 +27,7 @@ const UNIT_LETTERS: Record<TimeScaleUnit, string> = {
 
 export default class ArktikumGanttPlugin extends Plugin {
   settings: GanttSettings = DEFAULT_SETTINGS
+  readonly viewStateRepository = new ViewStateRepository(this.app)
 
   async onload(): Promise<void> {
     await this.loadSettings()
@@ -48,6 +50,11 @@ export default class ArktikumGanttPlugin extends Plugin {
         void this.createProjectFile()
       },
     })
+
+    this.registerEvent(
+      this.app.vault.on('rename', (file, oldPath) => this.viewStateRepository.handleRename(oldPath, file.path))
+    )
+    this.registerEvent(this.app.vault.on('delete', (file) => this.viewStateRepository.handleDelete(file.path)))
 
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {

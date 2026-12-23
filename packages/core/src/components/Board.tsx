@@ -33,6 +33,16 @@ import './board.css'
 export type BoardView = 'gantt' | 'kanban'
 export type BoardTheme = 'light' | 'dark'
 
+export interface BoardViewState {
+  view: BoardView
+  sidebarCollapsed: boolean
+  sidebarWidth: number
+  criticalPathEnabled: boolean
+  /** The default from the settings is used until the user changes it. */
+  unit?: TimeScaleUnit
+  zoom?: number
+}
+
 const MIN_ZOOM = 5
 const MAX_ZOOM = 200
 const GAP = 8
@@ -42,15 +52,14 @@ const GITHUB_URL = 'https://github.com/arktikum/arktikum'
 
 export interface BoardProps {
   model: BoardModel
-  defaultView?: BoardView
   settings?: GanttSettings
   theme?: BoardTheme
-  view?: BoardView
-  unit?: TimeScaleUnit
-  zoom?: number
+  /** Only read when the board mounts. */
+  initialState?: Partial<BoardViewState>
   branded?: boolean
   onThemeChange?: (theme: BoardTheme) => void
-  onViewChange?: (view: BoardView) => void
+  /** Called with the changed fields only. */
+  onStateChange?: (changes: Partial<BoardViewState>) => void
   onReady?: (handle: GanttChartHandle | null) => void
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onTaskMoved?: TaskMoveHandler
@@ -64,15 +73,12 @@ export interface BoardProps {
 
 export function Board({
   model,
-  defaultView = 'gantt',
   settings = DEFAULT_SETTINGS,
   theme = 'light',
-  view: viewProp,
-  unit,
-  zoom,
+  initialState,
   branded,
   onThemeChange,
-  onViewChange,
+  onStateChange,
   onReady,
   onTaskDragEnd,
   onTaskMoved,
@@ -82,13 +88,24 @@ export function Board({
   onKanbanOrderChanged,
   onTaskNavigation,
 }: BoardProps) {
-  const [internalView, setInternalView] = useState<BoardView>(defaultView)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
-  const [criticalPathEnabled, setCriticalPathEnabled] = useState(false)
-  const [sidebarWidth, setSidebarWidth] = useState(settings.listWidth)
+  const [state, setState] = useState<BoardViewState>(() => ({
+    view: initialState?.view ?? 'gantt',
+    sidebarCollapsed: initialState?.sidebarCollapsed ?? true,
+    sidebarWidth: initialState?.sidebarWidth ?? settings.listWidth,
+    criticalPathEnabled: initialState?.criticalPathEnabled ?? false,
+    unit: initialState?.unit,
+    zoom: initialState?.zoom,
+  }))
+  const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, unit, zoom } = state
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
 
-  const view = viewProp ?? internalView
+  const updateState = useCallback(
+    (changes: Partial<BoardViewState>) => {
+      setState((current) => ({ ...current, ...changes }))
+      onStateChange?.(changes)
+    },
+    [onStateChange]
+  )
 
   // The model's tasks and Kanban order with the user's moves applied.
   const latestRef = useRef({ model, tasks: model.tasks, kanbanOrder: model.kanbanOrder })
@@ -147,14 +164,8 @@ export function Board({
   )
 
   const handleViewChange = useCallback(
-    (value: string) => {
-      const next: BoardView = value === 'kanban' ? 'kanban' : 'gantt'
-      if (viewProp === undefined) {
-        setInternalView(next)
-      }
-      onViewChange?.(next)
-    },
-    [onViewChange, viewProp]
+    (value: string) => updateState({ view: value === 'kanban' ? 'kanban' : 'gantt' }),
+    [updateState]
   )
 
   const handleChartReady = useCallback(
@@ -165,13 +176,17 @@ export function Board({
     [onReady]
   )
 
-  const toggleSidebar = useCallback(() => {
-    setSidebarCollapsed((collapsed) => !collapsed)
-  }, [])
+  const toggleSidebar = useCallback(
+    () => updateState({ sidebarCollapsed: !sidebarCollapsed }),
+    [sidebarCollapsed, updateState]
+  )
 
-  const toggleCriticalPath = useCallback(() => {
-    setCriticalPathEnabled((enabled) => !enabled)
-  }, [])
+  const toggleCriticalPath = useCallback(
+    () => updateState({ criticalPathEnabled: !criticalPathEnabled }),
+    [criticalPathEnabled, updateState]
+  )
+
+  const handleSidebarWidthChange = useCallback((width: number) => updateState({ sidebarWidth: width }), [updateState])
 
   const toggleTheme = useCallback(() => {
     onThemeChange?.(theme === 'light' ? 'dark' : 'light')
@@ -277,7 +292,7 @@ export function Board({
             gap={GAP}
             sidebarCollapsed={sidebarCollapsed}
             sidebarWidth={sidebarWidth}
-            onSidebarWidthChange={setSidebarWidth}
+            onSidebarWidthChange={handleSidebarWidthChange}
             onTaskColumnChanged={handleTaskColumnChanged}
             onKanbanOrderChanged={handleKanbanOrderChanged}
             onTaskNavigation={onTaskNavigation}
@@ -289,6 +304,7 @@ export function Board({
             gap={GAP}
             unit={unit}
             zoom={zoom}
+            onScaleChange={updateState}
             onReady={handleChartReady}
             onTaskDragEnd={onTaskDragEnd}
             onTaskMoved={handleTaskMoved}
@@ -298,7 +314,7 @@ export function Board({
             criticalPathEnabled={criticalPathEnabled}
             taskListCollapsed={sidebarCollapsed}
             taskListWidth={sidebarWidth}
-            onTaskListWidthChange={setSidebarWidth}
+            onTaskListWidthChange={handleSidebarWidthChange}
           />
         )}
       </div>
