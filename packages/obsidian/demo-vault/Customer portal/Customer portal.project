@@ -1,0 +1,38 @@
+---
+folder: Customer portal
+columns:
+  - id: todo
+    name: To Do
+    color: "#8b8b8b"
+  - id: in-progress
+    name: In Progress
+    color: "#8b5cf6"
+  - id: done
+    name: Done
+    color: "#10b981"
+order:
+  - Discovery
+  - Discovery/Interview customers.md
+  - Discovery/Agree on scope and success metrics.md
+  - Discovery/Scope approved.md
+  - Design
+  - Design/Create wireframes.md
+  - Design/Design dashboard and billing screens.md
+  - Design/Review contrast and keyboard navigation.md
+  - Backend
+  - Backend/Design database schema.md
+  - Backend/Add single sign-on with Google and Microsoft.md
+  - Backend/Build invoices and payments API.md
+  - Backend/Send email notifications.md
+  - Frontend
+  - Frontend/Build login and password reset.md
+  - Frontend/Build dashboard with usage charts.md
+  - Frontend/Build billing pages.md
+  - Frontend/Beta ready.md
+  - Launch
+  - Launch/Run beta with 20 customers.md
+  - Launch/Fix issues found in beta.md
+  - Launch/Write help center articles.md
+  - Launch/Prepare announcement email and blog post.md
+  - Launch/Public launch.md
+---
