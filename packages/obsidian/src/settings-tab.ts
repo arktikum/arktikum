@@ -3,7 +3,7 @@ import type { App } from 'obsidian'
 
 import { PluginSettingTab, Setting } from 'obsidian'
 
-import type ArktikumGanttPlugin from './main'
+import type ArktikumPlugin from './main'
 
 const UNIT_OPTIONS: Record<string, string> = {
   hour: 'Hours',
@@ -17,7 +17,7 @@ const UNIT_OPTIONS: Record<string, string> = {
 export class GanttSettingTab extends PluginSettingTab {
   constructor(
     app: App,
-    private readonly plugin: ArktikumGanttPlugin
+    private readonly plugin: ArktikumPlugin
   ) {
     super(app, plugin)
   }

@@ -16,7 +16,7 @@ import '@arktikum/gantt-react/styles.css'
 import '@arktikum/kanban-react/styles.css'
 import './styles.css'
 
-export default class ArktikumGanttPlugin extends Plugin {
+export default class ArktikumPlugin extends Plugin {
   settings: GanttSettings = DEFAULT_SETTINGS
   readonly viewStateRepository = new ViewStateRepository(this.app)
 

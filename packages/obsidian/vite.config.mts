@@ -9,7 +9,7 @@ const nodeBuiltins = new Set([...builtinModules, ...builtinModules.map((moduleNa
 const obsidianExternal = (id) =>
   id === 'obsidian' || id === 'electron' || nodeBuiltins.has(id) || nodeBuiltins.has(id.replace(/^node:/, ''))
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     {
       name: 'copy-obsidian-assets',
@@ -24,7 +24,7 @@ export default defineConfig({
     },
   ],
   build: {
-    sourcemap: 'inline',
+    sourcemap: mode === 'production' ? false : 'inline',
     cssCodeSplit: false,
     lib: {
       entry: resolve(process.cwd(), 'src/main.ts'),
@@ -39,4 +39,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

@@ -47,13 +47,13 @@ export class TaskRepository implements ITaskRepository {
   async setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void> {
     const successor = resolveMarkdownFile(this._app, successorId)
     if (!successor) {
-      new Notice('Gantt: dependencies can only be written to task files')
+      new Notice('Arktikum: dependencies can only be written to task files')
       return
     }
 
     const predecessorName = await this.resolveTaskNames(predecessorId)
     if (predecessorName === null) {
-      new Notice('Gantt: dependencies must be drawn from a task or folder')
+      new Notice('Arktikum: dependencies must be drawn from a task or folder')
       return
     }
 

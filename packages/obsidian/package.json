@@ -8,7 +8,7 @@
     "url": "https://github.com/arktikum/arktikum"
   },
   "scripts": {
-    "dev:pckg": "vite build --watch",
+    "dev:pckg": "vite build --watch --mode development",
     "build": "nx build:pckg @arktikum/arktikum-obsidian",
     "build:pckg": "vite build",
     "test:pckg": "vitest run",

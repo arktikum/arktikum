@@ -9,7 +9,7 @@ import { BoardApp } from '@arktikum/arktikum-core'
 import { FileView, Notice, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
-import type ArktikumGanttPlugin from './main'
+import type ArktikumPlugin from './main'
 import type { SavedViewState } from './persistence/viewState.ts'
 
 import { confirm } from './confirmModal.ts'
@@ -44,7 +44,7 @@ export class GanttFileView extends FileView {
 
   constructor(
     leaf: WorkspaceLeaf,
-    private readonly plugin: ArktikumGanttPlugin
+    private readonly plugin: ArktikumPlugin
   ) {
     super(leaf)
     this.taskRepository = new TaskRepository(this.plugin.app)
@@ -135,7 +135,7 @@ export class GanttFileView extends FileView {
 
   private readonly handleTaskMoved = ({ parentChanged, positions }: TaskMove): boolean => {
     if (parentChanged) {
-      new Notice('Gantt: tasks can only be reordered within their folder')
+      new Notice('Arktikum: tasks can only be reordered within their folder')
       return false
     }
 
@@ -185,7 +185,7 @@ export class GanttFileView extends FileView {
     const { vault, workspace } = this.plugin.app
     const file = vault.getAbstractFileByPath(String(taskId))
     if (!(file instanceof TFile)) {
-      new Notice('Gantt: task file not found')
+      new Notice('Arktikum: task file not found')
       return
     }
 
@@ -194,14 +194,14 @@ export class GanttFileView extends FileView {
       .openFile(file)
       .catch((error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error)
-        new Notice(`Gantt: failed to open task — ${reason}`)
+        new Notice(`Arktikum: failed to open task — ${reason}`)
       })
   }
 
   private notifyOnError(save: Promise<void>, what: string): void {
     save.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
-      new Notice(`Gantt: failed to save ${what} — ${reason}`)
+      new Notice(`Arktikum: failed to save ${what} — ${reason}`)
     })
   }
 
