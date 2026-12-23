@@ -58,6 +58,8 @@ export interface BoardProps {
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
   onKanbanOrderChanged?: (order: readonly TaskId[]) => void
+  /** Called when the user asks to open a task from its Kanban card. */
+  onTaskNavigation?: (taskId: TaskId) => void
 }
 
 export function Board({
@@ -78,6 +80,7 @@ export function Board({
   onDependenciesRemoved,
   onTaskColumnChanged,
   onKanbanOrderChanged,
+  onTaskNavigation,
 }: BoardProps) {
   const [internalView, setInternalView] = useState<BoardView>(defaultView)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true)
@@ -277,6 +280,7 @@ export function Board({
             onSidebarWidthChange={setSidebarWidth}
             onTaskColumnChanged={handleTaskColumnChanged}
             onKanbanOrderChanged={handleKanbanOrderChanged}
+            onTaskNavigation={onTaskNavigation}
           />
         ) : (
           <GanttChart

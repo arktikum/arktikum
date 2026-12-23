@@ -152,6 +152,23 @@ export class GanttFileView extends FileView {
     }
   }
 
+  private readonly handleTaskNavigation = (taskId: TaskId): void => {
+    const { vault, workspace } = this.plugin.app
+    const file = vault.getAbstractFileByPath(String(taskId))
+    if (!(file instanceof TFile)) {
+      new Notice('Gantt: task file not found')
+      return
+    }
+
+    workspace
+      .getLeaf(false)
+      .openFile(file)
+      .catch((error: unknown) => {
+        const reason = error instanceof Error ? error.message : String(error)
+        new Notice(`Gantt: failed to open task — ${reason}`)
+      })
+  }
+
   private notifyOnError(save: Promise<void>, what: string): void {
     save.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -247,6 +264,7 @@ export class GanttFileView extends FileView {
         onTaskMoved={this.handleTaskMoved}
         onTaskColumnChanged={this.handleTaskColumnChanged}
         onKanbanOrderChanged={this.handleKanbanOrderChanged}
+        onTaskNavigation={this.handleTaskNavigation}
         unit={this.initialUnit}
         zoom={this.initialZoom}
       />

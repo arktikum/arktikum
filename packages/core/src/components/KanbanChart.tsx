@@ -20,6 +20,7 @@ export interface KanbanChartProps {
   /** Not called when a card is moved inside its column. */
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
   onKanbanOrderChanged?: (order: readonly TaskId[]) => void
+  onTaskNavigation?: (taskId: TaskId) => void
 }
 
 export function KanbanChart({
@@ -31,6 +32,7 @@ export function KanbanChart({
   onSidebarWidthChange,
   onTaskColumnChanged,
   onKanbanOrderChanged,
+  onTaskNavigation,
 }: KanbanChartProps) {
   const controller = useMemo(() => {
     const kanban = createKanban({ columns: model.columns })
@@ -90,7 +92,7 @@ export function KanbanChart({
             onWidthChange={onSidebarWidthChange}
           />
         )}
-        <Kanban.Board />
+        <Kanban.Board onTaskNavigation={onTaskNavigation} />
       </Kanban.Container>
     </Kanban>
   )
