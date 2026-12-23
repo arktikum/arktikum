@@ -19,8 +19,9 @@ export function createVault(fileName: string, initialContent: string) {
     vault: {
       getAbstractFileByPath: (path: string) => (path === fileName ? file : null),
       read: async () => content,
-      modify: async (_file: TFile, newContent: string) => {
-        content = newContent
+      process: async (_file: TFile, update: (content: string) => string) => {
+        content = update(content)
+        return content
       },
     },
     fileManager: {

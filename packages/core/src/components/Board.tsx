@@ -22,6 +22,7 @@ import type { GanttSettings } from '../settings.ts'
 import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
 import type { BoardModel } from '../types/board.ts'
 import type { GanttChartHandle } from './GanttChart.tsx'
+import type { ColumnRemoveHandler } from './KanbanChart.tsx'
 
 import { DEFAULT_SETTINGS } from '../settings.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
@@ -38,7 +39,6 @@ export interface BoardViewState {
   sidebarCollapsed: boolean
   sidebarWidth: number
   criticalPathEnabled: boolean
-  /** The default from the settings is used until the user changes it. */
   unit?: TimeScaleUnit
   zoom?: number
 }
@@ -54,11 +54,9 @@ export interface BoardProps {
   model: BoardModel
   settings?: GanttSettings
   theme?: BoardTheme
-  /** Only read when the board mounts. */
   initialState?: Partial<BoardViewState>
   branded?: boolean
   onThemeChange?: (theme: BoardTheme) => void
-  /** Called with the changed fields only. */
   onStateChange?: (changes: Partial<BoardViewState>) => void
   onReady?: (handle: GanttChartHandle | null) => void
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
@@ -67,8 +65,8 @@ export interface BoardProps {
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
   onKanbanOrderChanged?: (order: readonly TaskId[]) => void
-  /** Called when the user asks to open a task from its Kanban card. */
   onTaskNavigation?: (taskId: TaskId) => void
+  onColumnRemove?: ColumnRemoveHandler
 }
 
 export function Board({
@@ -87,6 +85,7 @@ export function Board({
   onTaskColumnChanged,
   onKanbanOrderChanged,
   onTaskNavigation,
+  onColumnRemove,
 }: BoardProps) {
   const [state, setState] = useState<BoardViewState>(() => ({
     view: initialState?.view ?? 'gantt',
@@ -107,15 +106,16 @@ export function Board({
     [onStateChange]
   )
 
-  // The model's tasks and Kanban order with the user's moves applied.
-  const latestRef = useRef({ model, tasks: model.tasks, kanbanOrder: model.kanbanOrder })
+  // The model's tasks, Kanban order and columns with the user's changes applied.
+  const latestRef = useRef({ model, tasks: model.tasks, kanbanOrder: model.kanbanOrder, columns: model.columns })
 
-  // Recomputed on view change, because the next view is built from the model and has to include the moves.
+  // Recomputed on view change, because the next view is built from the model and has to include the changes.
   const currentModel = useMemo(() => {
     if (latestRef.current.model !== model) {
-      latestRef.current = { model, tasks: model.tasks, kanbanOrder: model.kanbanOrder }
+      latestRef.current = { model, tasks: model.tasks, kanbanOrder: model.kanbanOrder, columns: model.columns }
     }
-    return { ...model, tasks: latestRef.current.tasks, kanbanOrder: latestRef.current.kanbanOrder }
+    const { tasks, kanbanOrder, columns } = latestRef.current
+    return { ...model, tasks, kanbanOrder, columns }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model, view])
 
@@ -146,13 +146,13 @@ export function Board({
     (taskId: TaskId, finished: boolean) => {
       const columnId = finished ? DONE_COLUMN_ID : IN_PROGRESS_COLUMN_ID
       // The columns come from the project, so it may not have this one.
-      if (!model.columns.some((column) => column.id === columnId)) {
+      if (!latestRef.current.columns.some((column) => column.id === columnId)) {
         return
       }
       chartHandleRef.current?.setTaskCategory(taskId, columnId)
       handleTaskColumnChanged(taskId, columnId)
     },
-    [handleTaskColumnChanged, model]
+    [handleTaskColumnChanged]
   )
 
   const handleKanbanOrderChanged = useCallback(
@@ -161,6 +161,17 @@ export function Board({
       onKanbanOrderChanged?.(order)
     },
     [onKanbanOrderChanged]
+  )
+
+  const handleColumnRemove = useCallback<ColumnRemoveHandler>(
+    async (column, taskCount) => {
+      const isAccepted = (await onColumnRemove?.(column, taskCount)) ?? false
+      if (isAccepted) {
+        latestRef.current.columns = latestRef.current.columns.filter(({ id }) => id !== column.id)
+      }
+      return isAccepted
+    },
+    [onColumnRemove]
   )
 
   const handleViewChange = useCallback(
@@ -296,6 +307,7 @@ export function Board({
             onTaskColumnChanged={handleTaskColumnChanged}
             onKanbanOrderChanged={handleKanbanOrderChanged}
             onTaskNavigation={onTaskNavigation}
+            onColumnRemove={onColumnRemove && handleColumnRemove}
           />
         ) : (
           <GanttChart

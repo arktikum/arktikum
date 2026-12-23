@@ -1,14 +1,16 @@
 import type { TaskId } from '@arktikum/gantt-core'
-import type { CategoryId } from '@arktikum/kanban-core'
+import type { CategoryId, ITaskCategory, KanbanController } from '@arktikum/kanban-core'
 
-import { createKanban } from '@arktikum/kanban-core'
+import { createKanban, UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { Kanban } from '@arktikum/kanban-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import type { GanttSettings } from '../settings.ts'
 import type { BoardModel } from '../types/board.ts'
 
 import { getKanbanOrder, sortByKanbanOrder } from '../kanbanOrder.ts'
+
+export type ColumnRemoveHandler = (column: ITaskCategory, taskCount: number) => boolean | Promise<boolean>
 
 export interface KanbanChartProps {
   model: BoardModel
@@ -21,6 +23,7 @@ export interface KanbanChartProps {
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
   onKanbanOrderChanged?: (order: readonly TaskId[]) => void
   onTaskNavigation?: (taskId: TaskId) => void
+  onColumnRemove?: ColumnRemoveHandler
 }
 
 export function KanbanChart({
@@ -33,6 +36,7 @@ export function KanbanChart({
   onTaskColumnChanged,
   onKanbanOrderChanged,
   onTaskNavigation,
+  onColumnRemove,
 }: KanbanChartProps) {
   const controller = useMemo(() => {
     const kanban = createKanban({ columns: model.columns })
@@ -76,6 +80,16 @@ export function KanbanChart({
     [controller]
   )
 
+  const handleColumnRemove = useCallback(
+    async (columnId: CategoryId) => {
+      const column = controller.getColumn(columnId)
+      if (column && (await onColumnRemove?.(column, controller.getColumnTasks(columnId).length))) {
+        removeColumn(controller, columnId)
+      }
+    },
+    [controller, onColumnRemove]
+  )
+
   const listWidth = sidebarWidth ?? settings.listWidth
 
   return (
@@ -92,8 +106,24 @@ export function KanbanChart({
             onWidthChange={onSidebarWidthChange}
           />
         )}
-        <Kanban.Board onTaskNavigation={onTaskNavigation} />
+        <Kanban.Board
+          onTaskNavigation={onTaskNavigation}
+          onColumnRemove={onColumnRemove && handleColumnRemove}
+        />
       </Kanban.Container>
     </Kanban>
   )
+}
+
+function removeColumn(controller: KanbanController, columnId: CategoryId): void {
+  const target =
+    controller.getColumn(UNASSIGNED_CATEGORY_ID) ?? controller.getColumns().find((column) => column.id !== columnId)
+
+  // `removeColumn` moves the tasks to the first column without any events, so they are moved explicitly before it.
+  if (target) {
+    for (const task of controller.getColumnTasks(columnId)) {
+      controller.moveTask(task.id, target.id)
+    }
+  }
+  controller.removeColumn(columnId)
 }

@@ -1,7 +1,7 @@
 import type { GanttChartHandle, KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
-import type { CategoryId } from '@arktikum/kanban-core'
+import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 import type { WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client'
 import type ArktikumGanttPlugin from './main'
 import type { SavedViewState } from './persistence/viewState.ts'
 
+import { confirm } from './confirmModal.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { buildBoardModel, resolveProjectFolder } from './model'
 import { parseGanttFileMeta } from './persistence/project.ts'
@@ -164,6 +165,29 @@ export class GanttFileView extends FileView {
     }
   }
 
+  private readonly handleColumnRemove = async (column: ITaskCategory, taskCount: number): Promise<boolean> => {
+    const { file } = this
+    if (!file) {
+      return false
+    }
+
+    // Removing the column also removes the category from the notes of its tasks.
+    if (taskCount > 0) {
+      const isConfirmed = await confirm(this.plugin.app, {
+        title: `Remove column "${column.title}"?`,
+        message: `Tasks that will become unassigned: ${taskCount}. Their notes will be updated.`,
+        confirmText: 'Remove',
+      })
+      if (!isConfirmed || file !== this.file) {
+        return false
+      }
+    }
+
+    this.columns = this.columns.filter(({ id }) => id !== column.id)
+    this.notifyOnError(this.projectRepository.setColumns(file, this.columns), 'Kanban columns')
+    return true
+  }
+
   private readonly handleTaskNavigation = (taskId: TaskId): void => {
     const { vault, workspace } = this.plugin.app
     const file = vault.getAbstractFileByPath(String(taskId))
@@ -269,6 +293,7 @@ export class GanttFileView extends FileView {
         onTaskColumnChanged={this.handleTaskColumnChanged}
         onKanbanOrderChanged={this.handleKanbanOrderChanged}
         onTaskNavigation={this.handleTaskNavigation}
+        onColumnRemove={this.handleColumnRemove}
         initialState={this.viewState}
         onStateChange={this.handleStateChange}
       />

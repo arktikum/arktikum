@@ -37,4 +37,13 @@ describe('ProjectRepository', () => {
       withFrontmatter('zoom: 40', 'columns:', '  - id: todo', '    name: To Do', '    color: "#8b8b8b"')
     )
   })
+
+  it('keeps both changes when they are saved at the same time', async () => {
+    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40'))
+    const repository = new ProjectRepository(app)
+
+    await Promise.all([repository.setColumns(file, []), repository.setKanbanOrder(file, ['a.md'])])
+
+    assert.equal(readContent(), withFrontmatter('zoom: 40', 'columns: []', 'kanbanOrder:', '  - a.md'))
+  })
 })

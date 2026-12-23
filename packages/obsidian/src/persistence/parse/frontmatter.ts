@@ -49,25 +49,26 @@ async function updateFrontmatterFromStateAny(
   file: TFile,
   mutate: (current: Record<string, unknown>) => Record<string, unknown> | null
 ): Promise<void> {
-  const content = await app.vault.read(file)
-  const { body, frontmatter, hasFrontmatter } = splitFrontmatter(content)
-  const parsed = hasFrontmatter ? (asRecord(parseYaml(frontmatter)) ?? {}) : {}
-  const newValue = mutate(parsed)
-  if (newValue == null) {
-    return
-  }
-
-  for (const [key, value] of Object.entries(newValue)) {
-    if (value === undefined) {
-      delete parsed[key]
-    } else {
-      parsed[key] = value
+  // `process` is atomic. With separate read and write, updates made at the same time would overwrite each other.
+  await app.vault.process(file, (content) => {
+    const { body, frontmatter, hasFrontmatter } = splitFrontmatter(content)
+    const parsed = hasFrontmatter ? (asRecord(parseYaml(frontmatter)) ?? {}) : {}
+    const newValue = mutate(parsed)
+    if (newValue == null) {
+      return content
     }
-  }
 
-  const yaml = stringifyYaml(parsed).trim()
-  const next = `---\n${yaml}\n---\n${body}`
-  await app.vault.modify(file, next)
+    for (const [key, value] of Object.entries(newValue)) {
+      if (value === undefined) {
+        delete parsed[key]
+      } else {
+        parsed[key] = value
+      }
+    }
+
+    const yaml = stringifyYaml(parsed).trim()
+    return `---\n${yaml}\n---\n${body}`
+  })
 }
 
 function splitFrontmatter(content: string): { body: string; frontmatter: string; hasFrontmatter: boolean } {
