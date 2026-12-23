@@ -21,3 +21,13 @@ describe('TaskRepository.setCategory', () => {
     assert.equal(readContent(), withFrontmatter('type: bug'))
   })
 })
+
+describe('TaskRepository.setProgress', () => {
+  it('saves the progress and keeps the other fields', async () => {
+    const { app, readContent } = createVault('task.md', withFrontmatter('type: bug', 'progress: 10'))
+
+    await new TaskRepository(app).setProgress('task.md', 60)
+
+    assert.equal(readContent(), withFrontmatter('type: bug', 'progress: 60'))
+  })
+})

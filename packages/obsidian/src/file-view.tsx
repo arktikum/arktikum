@@ -17,6 +17,7 @@ import { ARKTIKUM_ICON_ID } from './icons.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { buildBoardModel, resolveProjectFolder } from './model'
 import { parseGanttFileMeta } from './persistence/project.ts'
+import { DelayedSaver } from './store/delayedSaver.ts'
 import { ProjectRepository } from './store/projectRepository.ts'
 import { TaskRepository } from './store/taskRepository.ts'
 import { toTaskOrder } from './taskOrder.ts'
@@ -24,9 +25,15 @@ import { toTaskOrder } from './taskOrder.ts'
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
 export const PROJECT_FILE_EXTENSION = 'project'
 
+const PROGRESS_SAVE_DELAY = 400
+
 export class GanttFileView extends FileView {
   private readonly projectRepository: ProjectRepository
   private readonly taskRepository: TaskRepository
+  private readonly progressSaver = new DelayedSaver<TaskId, number>(
+    (taskId, progress) => this.notifyOnError(this.taskRepository.setProgress(taskId, progress), 'progress'),
+    PROGRESS_SAVE_DELAY
+  )
 
   private root: Root | null = null
   private projectPath: string | null = null
@@ -89,6 +96,7 @@ export class GanttFileView extends FileView {
   }
 
   private unmount(): void {
+    this.progressSaver.flush()
     this.root?.unmount()
     this.root = null
   }
@@ -102,6 +110,10 @@ export class GanttFileView extends FileView {
 
   private readonly handleTaskDragEnd = (taskId: TaskId, startDate: Date, endDate: Date): void => {
     this.notifyOnError(this.taskRepository.setTaskDates(taskId, startDate, endDate), 'dates')
+  }
+
+  private readonly handleTaskProgressChange = (taskId: TaskId, progress: number): void => {
+    this.progressSaver.schedule(taskId, progress)
   }
 
   private readonly handleConnectionCreated = (
@@ -225,6 +237,7 @@ export class GanttFileView extends FileView {
         settings={this.plugin.settings}
         loadModel={this.loadModel}
         onTaskDragEnd={this.handleTaskDragEnd}
+        onTaskProgressChange={this.handleTaskProgressChange}
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}
         onTaskMoved={this.handleTaskMoved}

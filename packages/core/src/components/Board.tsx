@@ -22,6 +22,7 @@ import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
 import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
+import type { TaskProgressHandler } from '../taskProgress.ts'
 import type { BoardModel } from '../types/board.ts'
 import type { GanttChartHandle } from './GanttChart.tsx'
 import type { ColumnRemoveHandler } from './KanbanChart.tsx'
@@ -62,6 +63,7 @@ export interface BoardProps {
   onStateChange?: (changes: Partial<BoardViewState>) => void
   onReady?: (handle: GanttChartHandle | null) => void
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onTaskProgressChange?: TaskProgressHandler
   onTaskMoved?: TaskMoveHandler
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
@@ -81,6 +83,7 @@ export function Board({
   onStateChange,
   onReady,
   onTaskDragEnd,
+  onTaskProgressChange,
   onTaskMoved,
   onConnectionCreated,
   onDependenciesRemoved,
@@ -133,6 +136,16 @@ export function Board({
       return isAccepted
     },
     [onTaskMoved]
+  )
+
+  const handleTaskProgressChange = useCallback<TaskProgressHandler>(
+    (taskId, progress) => {
+      latestRef.current.tasks = latestRef.current.tasks.map((task) =>
+        task.id === taskId ? { ...task, progress } : task
+      )
+      onTaskProgressChange?.(taskId, progress)
+    },
+    [onTaskProgressChange]
   )
 
   const handleTaskColumnChanged = useCallback(
@@ -342,6 +355,7 @@ export function Board({
             onConnectionCreated={onConnectionCreated}
             onDependenciesRemoved={onDependenciesRemoved}
             onTaskFinishedChange={handleTaskFinishedChange}
+            onTaskProgressChange={handleTaskProgressChange}
             criticalPathEnabled={criticalPathEnabled}
             taskListCollapsed={sidebarCollapsed}
             taskListWidth={sidebarWidth}

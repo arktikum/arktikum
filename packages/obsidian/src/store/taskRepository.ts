@@ -8,6 +8,7 @@ import { parseTaskCategory, parseTaskMeta, type TaskMetaPatch, updateTaskMeta } 
 
 export interface ITaskRepository {
   setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void>
+  setProgress(taskId: TaskId, progress: number): Promise<void>
   setCategory(taskId: TaskId, categoryId: CategoryId): Promise<void>
   setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void>
   removeDependency(predecessorId: TaskId, successorId: TaskId): Promise<void>
@@ -32,6 +33,10 @@ export class TaskRepository implements ITaskRepository {
         end: newEnd,
       }
     })
+  }
+
+  async setProgress(taskId: TaskId, progress: number): Promise<void> {
+    await updateTaskMetaById(this._app, taskId, () => ({ progress }))
   }
 
   /** Removes the category from the note when the task becomes unassigned. */

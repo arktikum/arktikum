@@ -8,9 +8,11 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
 import type { TaskMoveHandler } from '../taskMoves.ts'
+import type { TaskProgressHandler } from '../taskProgress.ts'
 
 import { addTime } from '../date.ts'
 import { watchTaskMoves } from '../taskMoves.ts'
+import { watchTaskProgress } from '../taskProgress.ts'
 import { NoTasksPlaceholder } from './NoTasksPlaceholder.tsx'
 
 const SCROLL_PADDING_DAYS = 3
@@ -35,6 +37,8 @@ export interface GanttChartProps {
   onReady?: (handle: GanttChartHandle | null) => void
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onTaskFinishedChange?: (taskId: TaskId, finished: boolean) => void
+  /** Called on every step while the slider is dragged. */
+  onTaskProgressChange?: TaskProgressHandler
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskMoved?: TaskMoveHandler
@@ -54,6 +58,7 @@ export function GanttChart({
   onReady,
   onTaskDragEnd,
   onTaskFinishedChange,
+  onTaskProgressChange,
   onConnectionCreated,
   onDependenciesRemoved,
   onTaskMoved,
@@ -163,6 +168,23 @@ export function GanttChart({
   useEffect(
     () => watchTaskMoves(controller, taskStore, (move) => onTaskMovedRef.current?.(move) ?? true),
     [controller, taskStore]
+  )
+
+  const onTaskProgressChangeRef = useRef(onTaskProgressChange)
+
+  useEffect(() => {
+    onTaskProgressChangeRef.current = onTaskProgressChange
+  }, [onTaskProgressChange])
+
+  useEffect(
+    () =>
+      watchTaskProgress(
+        controller,
+        taskStore,
+        model.tasks.flatMap(({ id }) => id ?? []),
+        (taskId, progress) => onTaskProgressChangeRef.current?.(taskId, progress)
+      ),
+    [controller, taskStore, model.tasks]
   )
 
   useEffect(() => {
