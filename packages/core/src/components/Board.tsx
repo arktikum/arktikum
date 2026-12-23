@@ -23,7 +23,7 @@ import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
 import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
 import type { TaskProgressHandler } from '../taskProgress.ts'
-import type { BoardModel } from '../types/board.ts'
+import type { BoardModel, BoardTaskInput } from '../types/board.ts'
 import type { GanttChartHandle } from './GanttChart.tsx'
 import type { ColumnRemoveHandler } from './KanbanChart.tsx'
 
@@ -54,6 +54,7 @@ const DONE_COLUMN_ID: CategoryId = 'done'
 const GITHUB_URL = 'https://github.com/arktikum/arktikum'
 
 export interface BoardProps {
+  /** Only the initial one. To show another model, change the `key` of the board. */
   model: BoardModel
   settings?: GanttSettings
   theme?: BoardTheme
@@ -112,67 +113,89 @@ export function Board({
     [onStateChange]
   )
 
-  // The model's tasks, Kanban order and columns with the user's changes applied.
-  const latestRef = useRef({ model, tasks: model.tasks, kanbanOrder: model.kanbanOrder, columns: model.columns })
+  // The model with the user's changes applied. It isn't a state, because the chart is rebuilt for every new model.
+  const modelRef = useRef(model)
 
-  // Recomputed on view change, because the next view is built from the model and has to include the changes.
-  const currentModel = useMemo(() => {
-    if (latestRef.current.model !== model) {
-      latestRef.current = { model, tasks: model.tasks, kanbanOrder: model.kanbanOrder, columns: model.columns }
-    }
-    const { tasks, kanbanOrder, columns } = latestRef.current
-    return { ...model, tasks, kanbanOrder, columns }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, view])
+  // The next view is built from the model, so it has to include the changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const currentModel = useMemo(() => modelRef.current, [view])
+
+  const updateModel = useCallback((changes: Partial<BoardModel>) => {
+    modelRef.current = { ...modelRef.current, ...changes }
+  }, [])
+
+  const updateTask = useCallback(
+    (taskId: TaskId, changes: Partial<BoardTaskInput>) =>
+      updateModel({
+        tasks: modelRef.current.tasks.map((task) => (task.id === taskId ? { ...task, ...changes } : task)),
+      }),
+    [updateModel]
+  )
 
   const ganttModel = useMemo(() => toGanttModel(currentModel), [currentModel])
 
   const handleTaskDragEnd = useCallback(
     (taskId: TaskId, startDate: Date, endDate: Date) => {
-      latestRef.current.tasks = latestRef.current.tasks.map((task) =>
-        task.id === taskId ? { ...task, startDate, endDate } : task
-      )
+      updateTask(taskId, { startDate, endDate })
       onTaskDragEnd?.(taskId, startDate, endDate)
     },
-    [onTaskDragEnd]
+    [onTaskDragEnd, updateTask]
+  )
+
+  const handleConnectionCreated = useCallback(
+    (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => {
+      const { dependencies = [] } = modelRef.current
+      updateModel({ dependencies: [...dependencies, { predecessorId, successorId, type }] })
+      onConnectionCreated?.(predecessorId, successorId, type)
+    },
+    [onConnectionCreated, updateModel]
+  )
+
+  const handleDependenciesRemoved = useCallback(
+    (removed: readonly IDependency[]) => {
+      updateModel({
+        dependencies: modelRef.current.dependencies?.filter(
+          ({ predecessorId, successorId }) =>
+            !removed.some((item) => item.predecessorId === predecessorId && item.successorId === successorId)
+        ),
+      })
+      onDependenciesRemoved?.(removed)
+    },
+    [onDependenciesRemoved, updateModel]
   )
 
   const handleTaskMoved = useCallback(
     (move: TaskMove): boolean => {
       const isAccepted = onTaskMoved?.(move) ?? true
       if (isAccepted) {
-        latestRef.current.tasks = applyTaskPositions(latestRef.current.tasks, move.positions)
+        updateModel({ tasks: applyTaskPositions(modelRef.current.tasks, move.positions) })
       }
       return isAccepted
     },
-    [onTaskMoved]
+    [onTaskMoved, updateModel]
   )
 
   const handleTaskProgressChange = useCallback<TaskProgressHandler>(
     (taskId, progress) => {
-      latestRef.current.tasks = latestRef.current.tasks.map((task) =>
-        task.id === taskId ? { ...task, progress } : task
-      )
+      updateTask(taskId, { progress })
       onTaskProgressChange?.(taskId, progress)
     },
-    [onTaskProgressChange]
+    [onTaskProgressChange, updateTask]
   )
 
   const handleTaskColumnChanged = useCallback(
     (taskId: TaskId, columnId: CategoryId) => {
-      latestRef.current.tasks = latestRef.current.tasks.map((task) =>
-        task.id === taskId ? { ...task, columnId } : task
-      )
+      updateTask(taskId, { columnId })
       onTaskColumnChanged?.(taskId, columnId)
     },
-    [onTaskColumnChanged]
+    [onTaskColumnChanged, updateTask]
   )
 
   const handleTaskFinishedChange = useCallback(
     (taskId: TaskId, finished: boolean) => {
       const columnId = finished ? DONE_COLUMN_ID : IN_PROGRESS_COLUMN_ID
       // The columns come from the project, so it may not have this one.
-      if (!latestRef.current.columns.some((column) => column.id === columnId)) {
+      if (!modelRef.current.columns.some((column) => column.id === columnId)) {
         return
       }
       chartHandleRef.current?.setTaskCategory(taskId, columnId)
@@ -183,21 +206,21 @@ export function Board({
 
   const handleKanbanOrderChanged = useCallback(
     (order: readonly TaskId[]) => {
-      latestRef.current.kanbanOrder = order
+      updateModel({ kanbanOrder: order })
       onKanbanOrderChanged?.(order)
     },
-    [onKanbanOrderChanged]
+    [onKanbanOrderChanged, updateModel]
   )
 
   const handleColumnRemove = useCallback<ColumnRemoveHandler>(
     async (column, taskCount) => {
       const isAccepted = (await onColumnRemove?.(column, taskCount)) ?? false
       if (isAccepted) {
-        latestRef.current.columns = latestRef.current.columns.filter(({ id }) => id !== column.id)
+        updateModel({ columns: modelRef.current.columns.filter(({ id }) => id !== column.id) })
       }
       return isAccepted
     },
-    [onColumnRemove]
+    [onColumnRemove, updateModel]
   )
 
   const handleViewChange = useCallback(
@@ -362,8 +385,8 @@ export function Board({
             onReady={handleChartReady}
             onTaskDragEnd={handleTaskDragEnd}
             onTaskMoved={handleTaskMoved}
-            onConnectionCreated={onConnectionCreated}
-            onDependenciesRemoved={onDependenciesRemoved}
+            onConnectionCreated={handleConnectionCreated}
+            onDependenciesRemoved={handleDependenciesRemoved}
             onTaskFinishedChange={handleTaskFinishedChange}
             onTaskProgressChange={handleTaskProgressChange}
             criticalPathEnabled={criticalPathEnabled}

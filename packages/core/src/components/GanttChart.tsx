@@ -1,4 +1,12 @@
-import type { CategoryId, DependencyType, IDependency, ITaskInput, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type {
+  CategoryId,
+  DependencyType,
+  IDependency,
+  IDependencyInput,
+  ITaskInput,
+  TaskId,
+  TimeScaleUnit,
+} from '@arktikum/gantt-core'
 import type { CSSProperties } from 'react'
 
 import { createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
@@ -98,10 +106,8 @@ export function GanttChart({
       },
     })
 
+    addDependencies(dependencyGraph, model.dependencies)
     controller.addTasks(model.tasks)
-    if (model.dependencies.length > 0) {
-      controller.addDependencies(model.dependencies)
-    }
 
     return { controller, dependencyGraph, taskStore }
     // The unit and zoom are only the initial ones here. Later changes are applied by the effect below,
@@ -290,6 +296,16 @@ export function GanttChart({
       </Gantt>
     </div>
   )
+}
+
+function addDependencies(graph: DependencyGraph, dependencies: readonly IDependencyInput[]): void {
+  for (const dependency of dependencies) {
+    try {
+      graph.add(dependency)
+    } catch {
+      // The graph throws on a circular dependency. It is skipped, so the rest of the project is still shown.
+    }
+  }
 }
 
 function computeFirstTaskStart(tasks: readonly ITaskInput[]): Date | null {

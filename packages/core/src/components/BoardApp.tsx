@@ -17,9 +17,10 @@ export function BoardApp({ path, settings, loadModel, ...boardProps }: BoardAppP
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    // Removes the previous board, because a board keeps its initial model.
+    setModel(null)
+    setError(null)
     if (path === null) {
-      setModel(null)
-      setError(null)
       return
     }
 
@@ -28,12 +29,10 @@ export function BoardApp({ path, settings, loadModel, ...boardProps }: BoardAppP
       .then((nextModel) => {
         if (!cancelled) {
           setModel(nextModel)
-          setError(null)
         }
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
-          setModel(null)
           setError(reason instanceof Error ? reason.message : String(reason))
         }
       })
