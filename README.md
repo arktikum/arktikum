@@ -1,10 +1,17 @@
-# Arktikum
+<div align="center">
+
+<h1><img src="assets/logo.svg" width="40" height="40" align="absmiddle" alt=""> Arktikum</h1>
 
 ### Turn your notes into tasks in one click.
 
-Simple project management, right inside Obsidian. A Gantt chart and a Kanban board, made from the notes you already have.
+Simple project management, right inside Obsidian.<br>
+A Gantt chart and a Kanban board, made from the notes you already have.
 
-**No setup. No new system. No manual.**
+**No setup · No new system · No manual**
+
+[Get started](#get-started) · [Plan with an agent](#plan-with-an-agent) · [Report a bug](https://github.com/arktikum/arktikum/issues)
+
+</div>
 
 ## Your project is already in your notes
 
@@ -16,11 +23,31 @@ Arktikum puts the plan where the thinking is. Every note is a task. Every folder
 
 Most project tools want to run your life. Arktikum just gets your project to the finish line.
 
-🎯 **Know what matters today.** The critical path shows which tasks can delay your deadline, and which can wait.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-✋ **Change plans in seconds.** Drag a task, and it's rescheduled. Move a card, and it's done.
+🎯 **Know what matters today**
 
-🔓 **Never get locked in.** Your plan is plain Markdown. It's yours, with or without Arktikum.
+The critical path shows which tasks can delay your deadline, and which can wait.
+
+</td>
+<td width="33%" valign="top">
+
+✋ **Change plans in seconds**
+
+Drag a task, and it's rescheduled. Move a card, and it's done.
+
+</td>
+<td width="33%" valign="top">
+
+🔓 **Never get locked in**
+
+Your plan is plain Markdown. It's yours, with or without Arktikum.
+
+</td>
+</tr>
+</table>
 
 ## Your AI agent already knows how to use it
 
@@ -41,7 +68,10 @@ end: 2027-01-16
 ---
 ```
 
-That's enough to see them on the chart. Everything else is optional:
+That's enough to see them on the chart. The `end` date is the day after the last day of work, so the task above runs from January 11 to 15.
+
+<details>
+<summary><b>All properties</b></summary>
 
 | Property | What it does |
 |---|---|
@@ -50,7 +80,7 @@ That's enough to see them on the chart. Everything else is optional:
 | `depends` | List of note names that this task depends on, without `[[ ]]` |
 | `type: milestone` | Shows a milestone, which needs only a `start` date |
 
-The `end` date is the day after the last day of work, so the task above runs from January 11 to 15.
+</details>
 
 ### Plan with an agent
 
