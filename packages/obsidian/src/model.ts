@@ -189,7 +189,7 @@ function resolveFolder(vault: Vault, path: string): TFolder {
 }
 
 /**
- * Resolves the project folder a `.gantt` marker file points at.
+ * Resolves the project folder a `.project` marker file points at.
  * Defaults to the folder containing the marker file.
  */
 export function resolveProjectFolder(file: TFile, meta: GanttFileMeta): string {

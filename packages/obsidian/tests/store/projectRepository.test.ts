@@ -6,7 +6,7 @@ import { createVault, withFrontmatter } from '../mocks/vault.ts'
 
 describe('ProjectRepository', () => {
   it('saves task order and keeps the other fields', async () => {
-    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40', 'tags: work'))
+    const { app, file, readContent } = createVault('plan.project', withFrontmatter('zoom: 40', 'tags: work'))
 
     await new ProjectRepository(app).setTaskOrder(file, ['Design', 'Design/Mockups.md'])
 
@@ -17,7 +17,7 @@ describe('ProjectRepository', () => {
   })
 
   it('saves Kanban order separately from task order', async () => {
-    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('order:', '  - a.md', '  - b.md'))
+    const { app, file, readContent } = createVault('plan.project', withFrontmatter('order:', '  - a.md', '  - b.md'))
 
     await new ProjectRepository(app).setKanbanOrder(file, ['b.md', 'a.md'])
 
@@ -28,7 +28,7 @@ describe('ProjectRepository', () => {
   })
 
   it('saves columns and keeps the other fields', async () => {
-    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40'))
+    const { app, file, readContent } = createVault('plan.project', withFrontmatter('zoom: 40'))
 
     await new ProjectRepository(app).setColumns(file, [{ id: 'todo', name: 'To Do', color: '#8b8b8b' }])
 
@@ -39,7 +39,7 @@ describe('ProjectRepository', () => {
   })
 
   it('keeps both changes when they are saved at the same time', async () => {
-    const { app, file, readContent } = createVault('project.gantt', withFrontmatter('zoom: 40'))
+    const { app, file, readContent } = createVault('plan.project', withFrontmatter('zoom: 40'))
     const repository = new ProjectRepository(app)
 
     await Promise.all([repository.setColumns(file, []), repository.setKanbanOrder(file, ['a.md'])])

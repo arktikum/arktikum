@@ -1,10 +1,9 @@
 import type { GanttSettings } from '@arktikum/arktikum-core'
-import type { TimeScaleUnit } from '@arktikum/gantt-core'
 
-import { DEFAULT_SETTINGS, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
+import { DEFAULT_SETTINGS } from '@arktikum/arktikum-core'
 import { addIcon, Plugin, TFile, TFolder } from 'obsidian'
 
-import { GANTT_FILE_VIEW_TYPE, GanttFileView } from './file-view'
+import { GANTT_FILE_VIEW_TYPE, GanttFileView, PROJECT_FILE_EXTENSION } from './file-view'
 import { ARKTIKUM_ICON_ID, ARKTIKUM_ICON_SVG } from './icons.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
 import { stringifyGanttFileMeta } from './persistence/project.ts'
@@ -17,15 +16,6 @@ import '@arktikum/gantt-react/styles.css'
 import '@arktikum/kanban-react/styles.css'
 import './styles.css'
 
-const UNIT_LETTERS: Record<TimeScaleUnit, string> = {
-  hour: 'H',
-  day: 'D',
-  week: 'W',
-  month: 'M',
-  quarter: 'Q',
-  year: 'Y',
-}
-
 export default class ArktikumGanttPlugin extends Plugin {
   settings: GanttSettings = DEFAULT_SETTINGS
   readonly viewStateRepository = new ViewStateRepository(this.app)
@@ -36,18 +26,15 @@ export default class ArktikumGanttPlugin extends Plugin {
     this.syncTheme()
 
     addIcon(ARKTIKUM_ICON_ID, ARKTIKUM_ICON_SVG)
-    for (const unit of TIME_SCALE_UNITS) {
-      addIcon(`gantt-scale-${unit}`, scaleIconSvg(UNIT_LETTERS[unit]))
-    }
 
     this.addSettingTab(new GanttSettingTab(this.app, this))
 
     this.registerView(GANTT_FILE_VIEW_TYPE, (leaf) => new GanttFileView(leaf, this))
-    this.registerExtensions(['gantt'], GANTT_FILE_VIEW_TYPE)
+    this.registerExtensions([PROJECT_FILE_EXTENSION], GANTT_FILE_VIEW_TYPE)
 
     this.addCommand({
       id: 'create-gantt-project-file',
-      name: 'Create Gantt project file',
+      name: 'Create project file',
       callback: () => {
         void this.createProjectFile()
       },
@@ -68,7 +55,7 @@ export default class ArktikumGanttPlugin extends Plugin {
         menu.addItem((item) => {
           item
             .setSection('action-primary')
-            .setTitle('New Gantt project')
+            .setTitle('New project')
             .setIcon('gantt-chart')
             .onClick(() => {
               void this.createProjectFileIn(folder)
@@ -114,12 +101,12 @@ export default class ArktikumGanttPlugin extends Plugin {
     const folderPath = folder.path === '/' || folder.path === '' ? '' : folder.path
     const baseName = folderPath === '' ? vault.getName() : folder.name
 
-    let fileName = `${baseName}.gantt`
+    let fileName = `${baseName}.${PROJECT_FILE_EXTENSION}`
     let path = joinPath(folderPath, fileName)
     let suffix = 2
 
     while (await vault.adapter.exists(path)) {
-      fileName = `${baseName}-${suffix}.gantt`
+      fileName = `${baseName}-${suffix}.${PROJECT_FILE_EXTENSION}`
       path = joinPath(folderPath, fileName)
       suffix += 1
     }
@@ -134,8 +121,4 @@ export default class ArktikumGanttPlugin extends Plugin {
 
 function joinPath(folderPath: string, fileName: string): string {
   return folderPath === '' ? fileName : `${folderPath}/${fileName}`
-}
-
-function scaleIconSvg(letter: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><text x="12" y="12" dominant-baseline="central" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor" stroke="none" font-family="-apple-system, Inter, sans-serif">${letter}</text></svg>`
 }

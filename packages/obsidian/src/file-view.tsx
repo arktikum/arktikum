@@ -1,12 +1,12 @@
-import type { GanttChartHandle, KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
+import type { KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 import type { WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
-import { BoardApp, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '@arktikum/arktikum-core'
-import { FileView, Menu, Notice, setIcon, TFile } from 'obsidian'
+import { BoardApp } from '@arktikum/arktikum-core'
+import { FileView, Notice, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
 import type ArktikumGanttPlugin from './main'
@@ -22,6 +22,7 @@ import { TaskRepository } from './store/taskRepository.ts'
 import { toTaskOrder } from './taskOrder.ts'
 
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
+export const PROJECT_FILE_EXTENSION = 'project'
 
 export class GanttFileView extends FileView {
   private readonly projectRepository: ProjectRepository
@@ -33,10 +34,6 @@ export class GanttFileView extends FileView {
   private taskOrder: string[] = []
   private kanbanOrder: string[] = []
   private columns: readonly KanbanColumn[] = DEFAULT_COLUMNS
-
-  private chartHandle: GanttChartHandle | null = null
-  private scaleActionEl: HTMLElement | null = null
-  private actionsAdded = false
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -52,7 +49,7 @@ export class GanttFileView extends FileView {
   }
 
   getDisplayText(): string {
-    return this.file?.basename ?? 'Gantt project'
+    return this.file?.basename ?? 'Project'
   }
 
   getIcon(): string {
@@ -60,11 +57,10 @@ export class GanttFileView extends FileView {
   }
 
   canAcceptExtension(extension: string): boolean {
-    return extension === 'gantt'
+    return extension === PROJECT_FILE_EXTENSION
   }
 
   async onOpen(): Promise<void> {
-    this.ensureToolbarActions()
     this.render()
   }
 
@@ -81,7 +77,6 @@ export class GanttFileView extends FileView {
     this.taskOrder = meta.order ?? []
     this.kanbanOrder = meta.kanbanOrder ?? []
     this.columns = meta.columns ?? DEFAULT_COLUMNS
-    this.updateScaleIcon()
     this.render()
   }
 
@@ -98,17 +93,11 @@ export class GanttFileView extends FileView {
     this.root = null
   }
 
-  private readonly handleChartReady = (handle: GanttChartHandle | null): void => {
-    this.chartHandle = handle
-    this.updateScaleIcon()
-  }
-
   private readonly handleStateChange = (changes: Partial<BoardViewState>): void => {
     this.viewState = { ...this.viewState, ...changes }
     if (this.file) {
       this.plugin.viewStateRepository.updateState(this.leaf, this.file, changes)
     }
-    this.updateScaleIcon()
   }
 
   private readonly handleTaskDragEnd = (taskId: TaskId, startDate: Date, endDate: Date): void => {
@@ -222,48 +211,6 @@ export class GanttFileView extends FileView {
     return model
   }
 
-  private ensureToolbarActions(): void {
-    if (this.actionsAdded) {
-      return
-    }
-    this.actionsAdded = true
-
-    // addAction prepends, so add in reverse of the desired left-to-right order.
-    this.scaleActionEl = this.addAction('gantt-scale-day', 'Time scale', (evt) => this.openScaleMenu(evt))
-    this.addAction('plus', 'Zoom in', () => this.zoomBy(1.25))
-    this.addAction('minus', 'Zoom out', () => this.zoomBy(0.8))
-    this.updateScaleIcon()
-  }
-
-  private zoomBy(factor: number): void {
-    if (this.chartHandle) {
-      const next = Math.max(5, Math.min(200, Math.round(this.chartHandle.getZoom() * factor)))
-      this.chartHandle.setZoom(next)
-    }
-  }
-
-  private openScaleMenu(evt: MouseEvent): void {
-    const menu = new Menu()
-
-    for (const unit of TIME_SCALE_UNITS) {
-      menu.addItem((item) => {
-        item
-          .setTitle(TIME_SCALE_UNIT_LABELS[unit])
-          .setIcon(`gantt-scale-${unit}`)
-          .onClick(() => this.chartHandle?.setUnit(unit))
-      })
-    }
-
-    menu.showAtMouseEvent(evt)
-  }
-
-  private updateScaleIcon(): void {
-    const unit = this.chartHandle?.getUnit() ?? this.viewState.unit ?? this.plugin.settings.defaultUnit
-    if (this.scaleActionEl) {
-      setIcon(this.scaleActionEl, `gantt-scale-${unit}`)
-    }
-  }
-
   private render(): void {
     this.unmount()
 
@@ -277,7 +224,6 @@ export class GanttFileView extends FileView {
         path={this.projectPath}
         settings={this.plugin.settings}
         loadModel={this.loadModel}
-        onReady={this.handleChartReady}
         onTaskDragEnd={this.handleTaskDragEnd}
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}

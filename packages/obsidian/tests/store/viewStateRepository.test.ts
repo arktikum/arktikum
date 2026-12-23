@@ -20,7 +20,7 @@ const createFile = (path: string): TFile => Object.assign(new TFile(), { path })
 describe('ViewStateRepository', () => {
   it('restores the state in the same tab and keeps earlier changes', () => {
     const repository = new ViewStateRepository(createApp())
-    const [leaf, file] = [createLeaf(), createFile('Work.gantt')]
+    const [leaf, file] = [createLeaf(), createFile('Work.project')]
 
     repository.updateState(leaf, file, { view: 'kanban' })
     repository.updateState(leaf, file, { zoom: 50 })
@@ -31,7 +31,7 @@ describe('ViewStateRepository', () => {
 
   it('keeps the state of two tabs with the same project apart', () => {
     const repository = new ViewStateRepository(createApp())
-    const [first, second, file] = [createLeaf(), createLeaf(), createFile('Work.gantt')]
+    const [first, second, file] = [createLeaf(), createLeaf(), createFile('Work.project')]
     repository.getState(first, file)
 
     repository.updateState(second, file, { view: 'kanban' })
@@ -42,7 +42,7 @@ describe('ViewStateRepository', () => {
 
   it('uses the latest state of the project in a new tab and after a restart', () => {
     const app = createApp()
-    const file = createFile('Work.gantt')
+    const file = createFile('Work.project')
     const repository = new ViewStateRepository(app)
     repository.updateState(createLeaf(), file, { view: 'kanban', unit: 'week' })
 
@@ -55,23 +55,23 @@ describe('ViewStateRepository', () => {
 
   it('follows a renamed file or folder', () => {
     const repository = new ViewStateRepository(createApp())
-    repository.updateState(createLeaf(), createFile('Work/Plan.gantt'), { zoom: 50 })
-    repository.updateState(createLeaf(), createFile('Workshop/Plan.gantt'), { zoom: 60 })
+    repository.updateState(createLeaf(), createFile('Work/Plan.project'), { zoom: 50 })
+    repository.updateState(createLeaf(), createFile('Workshop/Plan.project'), { zoom: 60 })
 
     repository.handleRename('Work', 'Job')
-    repository.handleRename('Job/Plan.gantt', 'Job/New.gantt')
+    repository.handleRename('Job/Plan.project', 'Job/New.project')
 
-    assert.equal(repository.getState(createLeaf(), createFile('Job/New.gantt')).zoom, 50)
-    assert.equal(repository.getState(createLeaf(), createFile('Work/Plan.gantt')).zoom, undefined)
-    assert.equal(repository.getState(createLeaf(), createFile('Workshop/Plan.gantt')).zoom, 60)
+    assert.equal(repository.getState(createLeaf(), createFile('Job/New.project')).zoom, 50)
+    assert.equal(repository.getState(createLeaf(), createFile('Work/Plan.project')).zoom, undefined)
+    assert.equal(repository.getState(createLeaf(), createFile('Workshop/Plan.project')).zoom, 60)
   })
 
   it('forgets a deleted file', () => {
     const repository = new ViewStateRepository(createApp())
-    repository.updateState(createLeaf(), createFile('Work.gantt'), { zoom: 50 })
+    repository.updateState(createLeaf(), createFile('Work.project'), { zoom: 50 })
 
-    repository.handleDelete('Work.gantt')
+    repository.handleDelete('Work.project')
 
-    assert.equal(repository.getState(createLeaf(), createFile('Work.gantt')).zoom, undefined)
+    assert.equal(repository.getState(createLeaf(), createFile('Work.project')).zoom, undefined)
   })
 })

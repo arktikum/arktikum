@@ -16,7 +16,7 @@ describe('parseFrontmatter', () => {
   })
 })
 
-describe.each(['task.md', 'project.gantt'])('updateFrontmatter in %s', (fileName) => {
+describe.each(['task.md', 'plan.project'])('updateFrontmatter in %s', (fileName) => {
   it('changes only the given key', async () => {
     const { app, file, readContent } = createVault(fileName, withFrontmatter('zoom: 40', 'author: Ann'))
 
