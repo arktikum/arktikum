@@ -15,7 +15,7 @@ catalog:
   'react': 18.3.1
   'react-dom': 18.3.1
   '@arktikum/gantt-core': 0.0.10
-  '@arktikum/gantt-react': 0.0.13
+  '@arktikum/gantt-react': 0.0.14
   '@arktikum/kanban-core': 0.0.4
   '@arktikum/kanban-react': 0.0.7
   '@arktikum/components-site': 0.0.9
