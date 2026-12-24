@@ -23,6 +23,10 @@ export default defineConfig(({ mode }) => ({
       },
     },
   ],
+  // Vite keeps it in library builds, but `process` doesn't exist in Obsidian on mobile.
+  define: {
+    'process.env.NODE_ENV': JSON.stringify(mode),
+  },
   build: {
     sourcemap: mode === 'production' ? false : 'inline',
     cssCodeSplit: false,
