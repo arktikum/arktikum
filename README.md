@@ -61,7 +61,7 @@ The `end` date is the day after the last day of work, so the task above runs fro
 |---|---|
 | `progress` | Percent done, from 0 to 100 |
 | `category` | Kanban column: `todo`, `in-progress`, `done` or your own |
-| `depends` | List of note names that this task depends on, without `[[ ]]` |
+| `depends` | List of notes that this task depends on, as names or links: `"[[Design]]"` |
 | `type: milestone` | Shows a milestone, which needs only a `start` date |
 
 </details>
@@ -70,7 +70,7 @@ The `end` date is the day after the last day of work, so the task above runs fro
 
 Open your vault in your agent and try this:
 
-> Plan a website launch in the `Website` folder. Make one note per task with these properties: `start` and `end` as YYYY-MM-DD, where `end` is the day after the last day of work, `category: todo`, and `depends` as a list of plain note names without brackets.
+> Plan a website launch in the `Website` folder. Make one note per task with these properties: `start` and `end` as YYYY-MM-DD, where `end` is the day after the last day of work, `category: todo`, and `depends` as a list of note names.
 
 ## Feedback
 

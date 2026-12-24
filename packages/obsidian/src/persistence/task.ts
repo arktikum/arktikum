@@ -51,9 +51,15 @@ function parseTaskMetaFromRecord(record: Record<string, unknown>): TaskMeta {
 }
 
 function parseDependencyRefs(value: unknown): TaskDependency[] {
-  return asStringArray(value)
+  const references = Array.isArray(value) ? value.map(restoreLink) : value
+  return asStringArray(references)
     .map(parseDependencyRef)
     .filter((dependency) => dependency.name !== '')
+}
+
+/** YAML reads an unquoted `[[Note]]` as nested lists. */
+function restoreLink(item: unknown): unknown {
+  return Array.isArray(item) ? `[[${item.flat(Infinity).join(', ')}]]` : item
 }
 
 function parseDependencyRef(value: string): TaskDependency {

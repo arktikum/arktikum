@@ -1,7 +1,7 @@
 import type { GanttFileMeta, KanbanColumn } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependencyInput } from '@arktikum/gantt-core'
-import type { Vault } from 'obsidian'
+import type { App, Vault } from 'obsidian'
 
 import { addTime, parseDate } from '@arktikum/arktikum-core'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
@@ -10,6 +10,7 @@ import { TFile, TFolder } from 'obsidian'
 import { addMissingColumns, DEFAULT_COLUMNS, toBoardColumns } from './kanbanColumns.ts'
 import { parseTaskMeta } from './persistence/task.ts'
 import { sortByTaskOrder, toVaultPaths } from './taskOrder.ts'
+import { findLinkedFile, getReferenceName } from './taskReference.ts'
 
 export interface ProjectBoard {
   model: BoardModel
@@ -19,7 +20,7 @@ export interface ProjectBoard {
 
 interface PendingDependency {
   predecessorRef: string
-  successorRef: string
+  successorId: string
   type: DependencyType
   lag: number
 }
@@ -35,12 +36,13 @@ interface PendingDependency {
  * Tasks without dates are shown today. The dates are saved to the note only when the user drags the task.
  */
 export async function buildBoardModel(
-  vault: Vault,
+  app: App,
   folderPath: string,
   order: readonly string[] = [],
   kanbanOrder: readonly string[] = [],
   projectColumns: readonly KanbanColumn[] = DEFAULT_COLUMNS
 ): Promise<ProjectBoard> {
+  const { vault } = app
   const folder = resolveFolder(vault, folderPath)
   const projectName = folder.path === vault.getRoot().path ? vault.getName() : folder.name
 
@@ -110,7 +112,7 @@ export async function buildBoardModel(
     for (const dependency of meta.depends ?? meta.dependencies ?? []) {
       pendingDependencies.push({
         predecessorRef: dependency.name,
-        successorRef: name,
+        successorId: id,
         type: dependency.type,
         lag: dependency.lag,
       })
@@ -119,15 +121,22 @@ export async function buildBoardModel(
 
   await collectChildren(folder, null)
 
-  const resolveRef = (ref: string): string | undefined =>
-    nameToId.get(ref.toLowerCase()) ?? basenameToId.get(ref.toLowerCase()) ?? folderNameToId.get(ref.toLowerCase())
+  const taskIds = new Set(tasks.map((task) => task.id))
+  const resolveRef = (ref: string, sourcePath: string): string | undefined => {
+    const linkedFile = findLinkedFile(app, ref, sourcePath)
+    if (linkedFile) {
+      return taskIds.has(linkedFile.path) ? linkedFile.path : undefined
+    }
+    const name = getReferenceName(ref)
+    return nameToId.get(name) ?? basenameToId.get(name) ?? folderNameToId.get(name)
+  }
 
-  const dependencies: IDependencyInput[] = []
-  for (const pending of pendingDependencies) {
-    const predecessorId = resolveRef(pending.predecessorRef)
-    const successorId = resolveRef(pending.successorRef)
-    if (predecessorId !== undefined && successorId !== undefined && predecessorId !== successorId) {
-      dependencies.push({ predecessorId, successorId, type: pending.type, lag: pending.lag })
+  const dependencies = new Map<string, IDependencyInput>()
+  for (const { predecessorRef, successorId, type, lag } of pendingDependencies) {
+    const predecessorId = resolveRef(predecessorRef, successorId)
+    const key = `${predecessorId}\n${successorId}`
+    if (predecessorId !== undefined && predecessorId !== successorId && !dependencies.has(key)) {
+      dependencies.set(key, { predecessorId, successorId, type, lag })
     }
   }
 
@@ -140,7 +149,7 @@ export async function buildBoardModel(
     name: projectName,
     columns: toBoardColumns(columns),
     tasks,
-    dependencies,
+    dependencies: [...dependencies.values()],
     kanbanOrder: toVaultPaths(kanbanOrder, folder.path),
     start,
     end,

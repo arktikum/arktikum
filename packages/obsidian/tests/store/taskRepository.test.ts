@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { TFile, TFolder } from 'obsidian'
 import { describe, it } from 'vitest'
 
+import { parseTaskMeta } from '../../src/persistence/task.ts'
 import { TaskRepository } from '../../src/store/taskRepository.ts'
 import { createVault, withFrontmatter } from '../mocks/vault.ts'
 
@@ -50,5 +52,56 @@ describe('TaskRepository.setTaskDates', () => {
     await new TaskRepository(app).setTaskDates('task.md', start, start)
 
     assert.equal(readContent(), withFrontmatter('start: 2026-12-24'))
+  })
+})
+
+describe('TaskRepository dependencies', () => {
+  /** `Design` is a folder, so its name can be read without a second file in the vault. */
+  function createDependentTask(...depends: string[]) {
+    const { app, readContent } = createVault(
+      'Build.md',
+      withFrontmatter('depends:', ...depends.map((item) => `  - "${item}"`))
+    )
+    const folder = Object.assign(new TFolder(), { path: 'Design', name: 'Design' })
+    const otherNote = Object.assign(new TFile(), { path: 'Other/Design.md', basename: 'Design' })
+    const note = app.vault.getAbstractFileByPath('Build.md')
+    app.vault.getAbstractFileByPath = (path) => ({ Design: folder, 'Other/Design.md': otherNote })[path] ?? note
+    app.metadataCache.fileToLinktext = (file) => file.path.replace(/\.md$/, '')
+    app.metadataCache.getFirstLinkpathDest = (linkPath) => (linkPath === 'Other/Design' ? otherNote : null)
+
+    const readDepends = () => parseTaskMeta(readContent(), 'Build').depends?.map(({ name, type }) => `${name} ${type}`)
+    return { repository: new TaskRepository(app), readDepends }
+  }
+
+  it('keeps other links when a dependency is added', async () => {
+    const { repository, readDepends } = createDependentTask('[[Research|the research]]', '[[Other/Design]]')
+
+    await repository.setDependency('Design', 'Build.md', 'FS')
+
+    assert.deepEqual(readDepends(), ['Design FS', '[[Research|the research]] FS', '[[Other/Design]] FS'])
+  })
+
+  it('saves a new dependency as a link', async () => {
+    const { repository, readDepends } = createDependentTask('Research')
+
+    await repository.setDependency('Other/Design.md', 'Build.md', 'SS')
+
+    assert.deepEqual(readDepends(), ['[[Other/Design]] SS', 'Research FS'])
+  })
+
+  it('keeps the link when only the type changes', async () => {
+    const { repository, readDepends } = createDependentTask('[[Design]]')
+
+    await repository.setDependency('Design', 'Build.md', 'SS')
+
+    assert.deepEqual(readDepends(), ['[[Design]] SS'])
+  })
+
+  it('removes only the link to the predecessor', async () => {
+    const { repository, readDepends } = createDependentTask('[[Design]]', '[[Other/Design]]', 'Research')
+
+    await repository.removeDependency('Design', 'Build.md')
+
+    assert.deepEqual(readDepends(), ['[[Other/Design]] FS', 'Research FS'])
   })
 })

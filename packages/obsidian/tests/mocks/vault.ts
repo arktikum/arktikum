@@ -24,6 +24,7 @@ export function createVault(fileName: string, initialContent: string) {
         return content
       },
     },
+    metadataCache: { getFirstLinkpathDest: () => null },
     fileManager: {
       processFrontMatter: async (_file: TFile, update: (frontmatter: unknown) => void) => {
         const [, yaml = '', body = ''] = content.split('---\n')

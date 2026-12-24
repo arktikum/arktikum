@@ -253,7 +253,7 @@ export class GanttFileView extends FileView {
   private readonly loadModel = async (path: string): Promise<BoardModel> => {
     const { file, columns: savedColumns } = this
     const { model, columns } = await buildBoardModel(
-      this.plugin.app.vault,
+      this.plugin.app,
       path,
       this.taskOrder,
       this.kanbanOrder,

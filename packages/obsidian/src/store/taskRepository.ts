@@ -1,10 +1,11 @@
 import type { DependencyType, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
-import { TaskMeta } from '@arktikum/arktikum-core'
-import { App, Notice, TFile, TFolder } from 'obsidian'
+import { TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
+import { App, Notice, TAbstractFile, TFile } from 'obsidian'
 
 import { parseTaskCategory, parseTaskMeta, type TaskMetaPatch, updateTaskMeta } from '../persistence/task.ts'
+import { findLinkedFile, getReferenceName } from '../taskReference.ts'
 
 export interface ITaskRepository {
   setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void>
@@ -52,58 +53,58 @@ export class TaskRepository implements ITaskRepository {
       return
     }
 
-    const predecessorName = await this.resolveTaskNames(predecessorId)
-    if (predecessorName === null) {
+    const predecessor = this._app.vault.getAbstractFileByPath(String(predecessorId))
+    if (!predecessor) {
       new Notice('Arktikum: dependencies must be drawn from a task or folder')
       return
     }
 
+    const isPredecessor = await this.createReferenceMatcher(predecessor, successor.path)
     await updateTaskMeta(this._app, successor, (meta) => {
-      const name = predecessorName.taskName ?? predecessorName.fileName
-      const dependency = {
-        name: name,
-        type,
-        lag: 0,
-      }
-
+      const depends = meta.depends ?? []
+      const name = depends.find(isPredecessor)?.name ?? this.createReference(predecessor, successor.path)
       return {
-        depends: [dependency, ...(meta.depends ?? []).filter((item) => item.name.toLowerCase() !== name.toLowerCase())],
+        depends: [{ name, type, lag: 0 }, ...depends.filter((item) => !isPredecessor(item))],
         dependencies: undefined,
       }
     })
   }
 
   async removeDependency(predecessorId: TaskId, successorId: TaskId): Promise<void> {
-    const predecessorNames = await this.resolveTaskNames(predecessorId)
-    if (predecessorNames === null) {
+    const predecessor = this._app.vault.getAbstractFileByPath(String(predecessorId))
+    if (!predecessor) {
       return
     }
 
-    await updateTaskMetaById(this._app, successorId, (meta) => {
-      const lowerNames = new Set([
-        (predecessorNames.taskName ?? predecessorNames.fileName).toLowerCase(),
-        predecessorNames.fileName.toLowerCase(),
-      ])
-      return {
-        depends: meta.depends?.filter((item) => !lowerNames.has(item.name.toLowerCase())),
-        dependencies: undefined,
-      }
-    })
+    const isPredecessor = await this.createReferenceMatcher(predecessor, String(successorId))
+    await updateTaskMetaById(this._app, successorId, (meta) => ({
+      depends: meta.depends?.filter((item) => !isPredecessor(item)),
+      dependencies: undefined,
+    }))
   }
-  private async resolveTaskNames(taskId: TaskId): Promise<{ taskName?: string; fileName: string } | null> {
-    const file = this._app.vault.getAbstractFileByPath(String(taskId))
-    if (file instanceof TFolder) {
-      return { fileName: file.name }
+
+  /** Folders can't be linked in Obsidian, so they are referenced by name. */
+  private createReference(task: TAbstractFile, sourcePath: string): string {
+    return task instanceof TFile ? `[[${this._app.metadataCache.fileToLinktext(task, sourcePath)}]]` : task.name
+  }
+
+  private async createReferenceMatcher(
+    task: TAbstractFile,
+    sourcePath: string
+  ): Promise<(dependency: TaskDependency) => boolean> {
+    const names = await this.resolveTaskNames(task)
+    return ({ name }) => {
+      const linkedFile = findLinkedFile(this._app, name, sourcePath)
+      return linkedFile ? linkedFile.path === task.path : names.includes(getReferenceName(name))
     }
-    if (file instanceof TFile && file.extension === 'md') {
-      const content = await this._app.vault.read(file)
-      const meta = parseTaskMeta(content, file.basename)
-      return {
-        taskName: meta.name,
-        fileName: file.basename,
-      }
+  }
+
+  private async resolveTaskNames(task: TAbstractFile): Promise<string[]> {
+    if (!(task instanceof TFile)) {
+      return [task.name.toLowerCase()]
     }
-    return null
+    const { name } = parseTaskMeta(await this._app.vault.read(task), task.basename)
+    return [name ?? task.basename, task.basename].map((item) => item.toLowerCase())
   }
 }
 
