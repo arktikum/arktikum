@@ -116,8 +116,7 @@ export function Board({
   // The model with the user's changes applied. It isn't a state, because the chart is rebuilt for every new model.
   const modelRef = useRef(model)
 
-  // The next view is built from the model, so it has to include the changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the next view has to include the changes kept in the ref
   const currentModel = useMemo(() => modelRef.current, [view])
 
   const updateModel = useCallback((changes: Partial<BoardModel>) => {

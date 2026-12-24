@@ -110,9 +110,8 @@ export function GanttChart({
     controller.addTasks(model.tasks)
 
     return { controller, dependencyGraph, taskStore }
-    // The unit and zoom are only the initial ones here. Later changes are applied by the effect below,
-    // because a new controller would lose the scroll position and selection.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The unit and zoom are only the initial ones here. Later changes are applied by the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new controller would lose the scroll and selection
   }, [model, settings])
 
   useEffect(() => {
