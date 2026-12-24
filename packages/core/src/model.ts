@@ -15,7 +15,6 @@ export interface TaskMeta {
   /** Id of the task's Kanban column. */
   category?: string
   depends?: TaskDependency[]
-  dependencies?: TaskDependency[]
 }
 
 export interface KanbanColumn {

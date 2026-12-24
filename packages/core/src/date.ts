@@ -20,7 +20,9 @@ export function parseDate(value: string, now = new Date()): Date {
     return addTime(now, Number(relative[2]) * sign, relative[3]!)
   }
 
-  const date = new Date(value)
+  // Dates without a time are read as UTC, so a time without a time zone has to be too.
+  const hasLocalTime = /^\d{4}-\d{2}-\d{2}[t ]\d{2}:\d{2}(:\d{2})?$/.test(text)
+  const date = new Date(hasLocalTime ? `${text}z` : value)
   if (Number.isNaN(date.getTime())) {
     throw new Error(`Invalid date "${value}"`)
   }

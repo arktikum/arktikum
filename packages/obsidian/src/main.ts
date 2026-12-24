@@ -3,6 +3,7 @@ import type { GanttSettings } from '@arktikum/arktikum-core'
 import { DEFAULT_SETTINGS } from '@arktikum/arktikum-core'
 import { addIcon, Plugin, TFile, TFolder } from 'obsidian'
 
+import { GANTT_BASES_VIEW_TYPE, GanttBasesView, getGanttBasesOptions } from './bases-view'
 import { GANTT_FILE_VIEW_TYPE, GanttFileView, PROJECT_FILE_EXTENSION } from './file-view'
 import { ARKTIKUM_ICON_ID, ARKTIKUM_ICON_SVG } from './icons.ts'
 import { DEFAULT_COLUMNS } from './kanbanColumns.ts'
@@ -31,6 +32,13 @@ export default class ArktikumPlugin extends Plugin {
 
     this.registerView(GANTT_FILE_VIEW_TYPE, (leaf) => new GanttFileView(leaf, this))
     this.registerExtensions([PROJECT_FILE_EXTENSION], GANTT_FILE_VIEW_TYPE)
+
+    this.registerBasesView(GANTT_BASES_VIEW_TYPE, {
+      name: 'Gantt',
+      icon: 'gantt-chart',
+      factory: (controller, containerEl) => new GanttBasesView(controller, containerEl, this),
+      options: getGanttBasesOptions,
+    })
 
     this.addCommand({
       id: 'create-gantt-project-file',

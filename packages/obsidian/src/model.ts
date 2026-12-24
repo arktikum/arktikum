@@ -1,6 +1,6 @@
-import type { GanttFileMeta, KanbanColumn } from '@arktikum/arktikum-core'
+import type { GanttFileMeta, KanbanColumn, TaskMeta } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
-import type { DependencyType, IDependencyInput } from '@arktikum/gantt-core'
+import type { IDependencyInput } from '@arktikum/gantt-core'
 import type { App, Vault } from 'obsidian'
 
 import { addTime, parseDate } from '@arktikum/arktikum-core'
@@ -18,143 +18,162 @@ export interface ProjectBoard {
   columns: readonly KanbanColumn[]
 }
 
-interface PendingDependency {
-  predecessorRef: string
-  successorId: string
-  type: DependencyType
-  lag: number
+interface ProjectGroup {
+  type: 'group'
+  id: string
+  name: string
+  parentId: string | null
+}
+
+interface ProjectNote {
+  type: 'note'
+  file: TFile
+  meta: TaskMeta
+  parentId: string | null
+}
+
+/** Groups and notes from top to bottom. */
+export type ProjectItem = ProjectGroup | ProjectNote
+
+interface ProjectContents {
+  name: string
+  items: readonly ProjectItem[]
+  columns?: readonly KanbanColumn[]
+  kanbanOrder?: readonly string[]
 }
 
 /**
  * Builds the board model for a project folder.
  *
  * Every subfolder becomes a summary task (the project folder itself is not shown), every markdown file becomes a task
- * (or milestone) driven by its frontmatter. The Kanban column comes from the
- * task's category; tasks without one are unassigned and shown in the sidebar.
- * A category without a column gets a new one.
- * Typed dependencies come from task frontmatter.
- * Tasks without dates are shown today. The dates are saved to the note only when the user drags the task.
+ * (or milestone) driven by its frontmatter.
  */
 export async function buildBoardModel(
   app: App,
   folderPath: string,
   order: readonly string[] = [],
   kanbanOrder: readonly string[] = [],
-  projectColumns: readonly KanbanColumn[] = DEFAULT_COLUMNS
+  columns: readonly KanbanColumn[] = DEFAULT_COLUMNS
 ): Promise<ProjectBoard> {
   const { vault } = app
   const folder = resolveFolder(vault, folderPath)
-  const projectName = folder.path === vault.getRoot().path ? vault.getName() : folder.name
-
-  const tasks: BoardTaskInput[] = []
-  const pendingDependencies: PendingDependency[] = []
-  const nameToId = new Map<string, string>()
-  const basenameToId = new Map<string, string>()
-  const folderNameToId = new Map<string, string>()
-
-  const collectFolder = async (current: TFolder, parentId: string | null): Promise<void> => {
-    folderNameToId.set(current.name.toLowerCase(), current.path)
-    tasks.push({ id: current.path, name: current.name, type: 'summary', parentId })
-    await collectChildren(current, current.path)
-  }
+  const items: ProjectItem[] = []
 
   const collectChildren = async (current: TFolder, parentId: string | null): Promise<void> => {
-    const subfolders: TFolder[] = []
-    const files: TFile[] = []
-    for (const child of current.children) {
-      if (child instanceof TFolder) {
-        subfolders.push(child)
-      } else if (child instanceof TFile && child.extension === 'md') {
-        files.push(child)
-      }
-    }
+    const children = current.children.filter(
+      (child): child is TFile | TFolder =>
+        child instanceof TFolder || (child instanceof TFile && child.extension === 'md')
+    )
+    const subfolders = children.filter((child) => child instanceof TFolder)
+    const files = children.filter((child) => child instanceof TFile)
 
     for (const child of sortByTaskOrder([...subfolders, ...files], order, folder.path)) {
       if (child instanceof TFolder) {
-        await collectFolder(child, parentId)
+        items.push({ type: 'group', id: child.path, name: child.name, parentId })
+        await collectChildren(child, child.path)
       } else {
-        await collectFile(child, parentId)
+        const meta = parseTaskMeta(await vault.cachedRead(child), child.basename)
+        items.push({ type: 'note', file: child, meta, parentId })
       }
-    }
-  }
-
-  const collectFile = async (file: TFile, parentId: string | null): Promise<void> => {
-    const content = await vault.cachedRead(file)
-    const meta = parseTaskMeta(content, file.basename)
-
-    const id = file.path
-    const name = meta.name || file.basename
-    const columnId = meta.category ?? UNASSIGNED_CATEGORY_ID
-    const type = meta.type ?? (meta.start !== undefined && meta.end === undefined ? 'milestone' : 'task')
-
-    nameToId.set(name.toLowerCase(), id)
-    basenameToId.set(file.basename.toLowerCase(), id)
-
-    const start = meta.start !== undefined ? parseDate(meta.start) : undefined
-    const end = meta.end !== undefined ? parseDate(meta.end) : undefined
-
-    if (type === 'summary') {
-      tasks.push({ id, name, type: 'summary', parentId, columnId })
-    } else if (type === 'milestone') {
-      tasks.push({ id, name, type: 'milestone', startDate: start ?? getToday(), parentId, columnId })
-    } else {
-      tasks.push({
-        id,
-        name,
-        type: 'task',
-        ...resolveTaskDates(start, end),
-        progress: meta.progress ?? 0,
-        parentId,
-        columnId,
-      })
-    }
-
-    for (const dependency of meta.depends ?? meta.dependencies ?? []) {
-      pendingDependencies.push({
-        predecessorRef: dependency.name,
-        successorId: id,
-        type: dependency.type,
-        lag: dependency.lag,
-      })
     }
   }
 
   await collectChildren(folder, null)
 
-  const taskIds = new Set(tasks.map((task) => task.id))
-  const resolveRef = (ref: string, sourcePath: string): string | undefined => {
-    const linkedFile = findLinkedFile(app, ref, sourcePath)
-    if (linkedFile) {
-      return taskIds.has(linkedFile.path) ? linkedFile.path : undefined
-    }
-    const name = getReferenceName(ref)
-    return nameToId.get(name) ?? basenameToId.get(name) ?? folderNameToId.get(name)
-  }
+  return createProjectBoard(app, {
+    name: folder.path === vault.getRoot().path ? vault.getName() : folder.name,
+    items,
+    columns,
+    kanbanOrder: toVaultPaths(kanbanOrder, folder.path),
+  })
+}
 
-  const dependencies = new Map<string, IDependencyInput>()
-  for (const { predecessorRef, successorId, type, lag } of pendingDependencies) {
-    const predecessorId = resolveRef(predecessorRef, successorId)
-    const key = `${predecessorId}\n${successorId}`
-    if (predecessorId !== undefined && predecessorId !== successorId && !dependencies.has(key)) {
-      dependencies.set(key, { predecessorId, successorId, type, lag })
-    }
-  }
+/**
+ * The Kanban column comes from the task's category; tasks without one are unassigned and shown in the sidebar.
+ * A category without a column gets a new one.
+ * Tasks without dates are shown today. The dates are saved to the note only when the user drags the task.
+ */
+export function createProjectBoard(
+  app: App,
+  { name, items, columns: projectColumns = DEFAULT_COLUMNS, kanbanOrder }: ProjectContents
+): ProjectBoard {
+  const tasks = items.map((item) => (item.type === 'group' ? toSummaryTask(item) : toTask(item)))
 
   // Summary tasks have no Kanban card, so they don't need a column.
   const usedColumnIds = tasks.filter((task) => task.type !== 'summary').map((task) => String(task.columnId))
   const columns = addMissingColumns(projectColumns, usedColumnIds)
 
-  const { start, end } = computeTimelineRange(tasks)
   const model: BoardModel = {
-    name: projectName,
+    name,
     columns: toBoardColumns(columns),
     tasks,
-    dependencies: [...dependencies.values()],
-    kanbanOrder: toVaultPaths(kanbanOrder, folder.path),
-    start,
-    end,
+    dependencies: resolveDependencies(app, items),
+    kanbanOrder,
+    ...computeTimelineRange(tasks),
   }
   return { model, columns }
+}
+
+function toSummaryTask({ id, name, parentId }: ProjectGroup): BoardTaskInput {
+  return { id, name, type: 'summary', parentId }
+}
+
+function toTask({ file, meta, parentId }: ProjectNote): BoardTaskInput {
+  const type = meta.type ?? (meta.start !== undefined && meta.end === undefined ? 'milestone' : 'task')
+  const start = meta.start !== undefined ? parseDate(meta.start) : undefined
+  const end = meta.end !== undefined ? parseDate(meta.end) : undefined
+  const task = {
+    id: file.path,
+    name: getTaskName(file, meta),
+    type,
+    parentId,
+    columnId: meta.category ?? UNASSIGNED_CATEGORY_ID,
+  }
+
+  switch (type) {
+    case 'summary':
+      return task
+    case 'milestone':
+      return { ...task, startDate: start ?? getToday() }
+    case 'task':
+      return { ...task, ...resolveTaskDates(start, end), progress: meta.progress ?? 0 }
+  }
+}
+
+function resolveDependencies(app: App, items: readonly ProjectItem[]): IDependencyInput[] {
+  const notes = items.filter((item) => item.type === 'note')
+  const groups = items.filter((item) => item.type === 'group')
+  const notePaths = new Set(notes.map(({ file }) => file.path))
+
+  const nameToId = new Map(notes.map(({ file, meta }) => [getTaskName(file, meta).toLowerCase(), file.path]))
+  const basenameToId = new Map(notes.map(({ file }) => [file.basename.toLowerCase(), file.path]))
+  const groupNameToId = new Map(groups.map((group) => [group.name.toLowerCase(), group.id]))
+
+  const resolveReference = (reference: string, sourcePath: string): string | undefined => {
+    const linkedFile = findLinkedFile(app, reference, sourcePath)
+    if (linkedFile) {
+      return notePaths.has(linkedFile.path) ? linkedFile.path : undefined
+    }
+    const name = getReferenceName(reference)
+    return nameToId.get(name) ?? basenameToId.get(name) ?? groupNameToId.get(name)
+  }
+
+  const dependencies = new Map<string, IDependencyInput>()
+  for (const { file, meta } of notes) {
+    const successorId = file.path
+    for (const { name, type, lag } of meta.depends ?? []) {
+      const predecessorId = resolveReference(name, successorId)
+      const key = `${predecessorId}\n${successorId}`
+      if (predecessorId !== undefined && predecessorId !== successorId && !dependencies.has(key)) {
+        dependencies.set(key, { predecessorId, successorId, type, lag })
+      }
+    }
+  }
+  return [...dependencies.values()]
+}
+
+function getTaskName(file: TFile, meta: TaskMeta): string {
+  return meta.name || file.basename
 }
 
 function resolveTaskDates(start: Date | undefined, end: Date | undefined): { startDate: Date; endDate: Date } {

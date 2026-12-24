@@ -105,3 +105,24 @@ describe('TaskRepository dependencies', () => {
     assert.deepEqual(readDepends(), ['[[Other/Design]] FS', 'Research FS'])
   })
 })
+
+describe('TaskRepository with other property names', () => {
+  const properties = { start: 'from', end: 'due', depends: 'blockedBy' }
+
+  it('saves to the chosen properties and leaves the default ones alone', async () => {
+    const lines = ['type: task', 'start: 1', 'depends: mine', 'from: 2026-12-01', 'due: 2026-12-02']
+    const { app, readContent } = createVault('task.md', withFrontmatter(...lines, 'blockedBy:', '  - Design'))
+    const folder = Object.assign(new TFolder(), { path: 'Design', name: 'Design' })
+    const file = app.vault.getAbstractFileByPath('task.md')
+    app.vault.getAbstractFileByPath = (path) => (path === 'Design' ? folder : file)
+    const repository = new TaskRepository(app, properties)
+
+    await repository.setTaskDates('task.md', new Date('2026-12-24'), new Date('2026-12-28'))
+    await repository.removeDependency('Design', 'task.md')
+
+    assert.equal(
+      readContent(),
+      withFrontmatter('type: task', 'start: 1', 'depends: mine', 'from: 2026-12-24', 'due: 2026-12-28')
+    )
+  })
+})

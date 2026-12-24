@@ -60,8 +60,12 @@ export interface BoardProps {
   theme?: BoardTheme
   initialState?: Partial<BoardViewState>
   branded?: boolean
+  /** Shows only the Gantt chart, without a way to switch to Kanban. */
+  ganttOnly?: boolean
   onThemeChange?: (theme: BoardTheme) => void
   onStateChange?: (changes: Partial<BoardViewState>) => void
+  /** Called with the whole model after every change made by the user. */
+  onModelChange?: (model: BoardModel) => void
   onReady?: (handle: GanttChartHandle | null) => void
   onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onTaskProgressChange?: TaskProgressHandler
@@ -80,8 +84,10 @@ export function Board({
   theme = 'light',
   initialState,
   branded,
+  ganttOnly,
   onThemeChange,
   onStateChange,
+  onModelChange,
   onReady,
   onTaskDragEnd,
   onTaskProgressChange,
@@ -119,9 +125,13 @@ export function Board({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the next view has to include the changes kept in the ref
   const currentModel = useMemo(() => modelRef.current, [view])
 
-  const updateModel = useCallback((changes: Partial<BoardModel>) => {
-    modelRef.current = { ...modelRef.current, ...changes }
-  }, [])
+  const updateModel = useCallback(
+    (changes: Partial<BoardModel>) => {
+      modelRef.current = { ...modelRef.current, ...changes }
+      onModelChange?.(modelRef.current)
+    },
+    [onModelChange]
+  )
 
   const updateTask = useCallback(
     (taskId: TaskId, changes: Partial<BoardTaskInput>) =>
@@ -329,14 +339,16 @@ export function Board({
           </>
         )}
         <div className="arktikum-board-toolbar-end">
-          <Switcher
-            size={'small'}
-            value={view}
-            onValueChange={handleViewChange}
-          >
-            <SwitcherItem value="gantt">Gantt</SwitcherItem>
-            <SwitcherItem value="kanban">Kanban</SwitcherItem>
-          </Switcher>
+          {!ganttOnly && (
+            <Switcher
+              size={'small'}
+              value={view}
+              onValueChange={handleViewChange}
+            >
+              <SwitcherItem value="gantt">Gantt</SwitcherItem>
+              <SwitcherItem value="kanban">Kanban</SwitcherItem>
+            </Switcher>
+          )}
           {branded && onThemeChange && (
             <IconButton
               onClick={toggleTheme}

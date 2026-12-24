@@ -8,20 +8,24 @@ import { asId, asNumber, asString, asStringArray } from './parse/primitives.ts'
 
 export type TaskMetaPatch = Partial<TaskMeta>
 
+/** Names of the note properties. */
+export interface TaskProperties {
+  start: string
+  end: string
+  depends: string
+}
+
+export const DEFAULT_TASK_PROPERTIES: TaskProperties = { start: 'start', end: 'end', depends: 'depends' }
+
 export async function updateTaskMeta(
   app: App,
   file: TFile,
-  update: (current: TaskMeta) => TaskMetaPatch | null
+  update: (current: TaskMeta) => TaskMetaPatch | null,
+  properties = DEFAULT_TASK_PROPERTIES
 ): Promise<void> {
   await updateFrontmatterFromState(app, file, (current) => {
-    const patch = update(parseTaskMetaFromRecord(current))
-    if (patch === null) {
-      return null
-    }
-    if (!('depends' in patch)) {
-      return { ...patch }
-    }
-    return { ...patch, depends: patch.depends?.map(stringifyDependency) }
+    const patch = update(parseTaskMetaFromRecord(current, properties))
+    return patch === null ? null : toFrontmatter(patch, properties)
   })
 }
 
@@ -37,16 +41,28 @@ export function parseTaskMeta(content: string, basename: string): TaskMeta {
   }
 }
 
-function parseTaskMetaFromRecord(record: Record<string, unknown>): TaskMeta {
+export function parseTaskMetaFromRecord(
+  record: Record<string, unknown>,
+  properties = DEFAULT_TASK_PROPERTIES
+): TaskMeta {
   return {
     name: asString(record['name']),
-    start: asString(record['start']),
-    end: asString(record['end']),
+    start: asString(record[properties.start]),
+    end: asString(record[properties.end]),
     progress: asNumber(record['progress']),
     type: parseTaskType(record['type']),
     category: parseTaskCategory(record['category']),
-    depends: parseDependencyRefs(record['depends'] ?? record['dependencies']),
-    dependencies: undefined,
+    depends: parseDependencyRefs(record[properties.depends]),
+  }
+}
+
+function toFrontmatter(patch: TaskMetaPatch, properties: TaskProperties): Record<string, unknown> {
+  const { start, end, depends, ...rest } = patch
+  return {
+    ...rest,
+    ...('start' in patch && { [properties.start]: start }),
+    ...('end' in patch && { [properties.end]: end }),
+    ...('depends' in patch && { [properties.depends]: depends?.map(stringifyDependency) }),
   }
 }
 

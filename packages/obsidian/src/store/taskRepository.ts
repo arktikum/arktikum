@@ -4,7 +4,13 @@ import type { CategoryId } from '@arktikum/kanban-core'
 import { TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
 import { App, Notice, TAbstractFile, TFile } from 'obsidian'
 
-import { parseTaskCategory, parseTaskMeta, type TaskMetaPatch, updateTaskMeta } from '../persistence/task.ts'
+import {
+  DEFAULT_TASK_PROPERTIES,
+  parseTaskCategory,
+  parseTaskMeta,
+  type TaskMetaPatch,
+  updateTaskMeta,
+} from '../persistence/task.ts'
 import { findLinkedFile, getReferenceName } from '../taskReference.ts'
 
 export interface ITaskRepository {
@@ -16,10 +22,13 @@ export interface ITaskRepository {
 }
 
 export class TaskRepository implements ITaskRepository {
-  constructor(private readonly _app: App) {}
+  constructor(
+    private readonly _app: App,
+    private readonly properties = DEFAULT_TASK_PROPERTIES
+  ) {}
 
   async setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void> {
-    await updateTaskMetaById(this._app, taskId, (meta) => {
+    await this.updateTaskMetaById(taskId, (meta) => {
       const isMilestone =
         meta.type === 'milestone' || (meta.type !== 'task' && meta.start !== undefined && meta.end === undefined)
 
@@ -38,12 +47,12 @@ export class TaskRepository implements ITaskRepository {
   }
 
   async setProgress(taskId: TaskId, progress: number): Promise<void> {
-    await updateTaskMetaById(this._app, taskId, () => ({ progress }))
+    await this.updateTaskMetaById(taskId, () => ({ progress }))
   }
 
   /** Removes the category from the note when the task becomes unassigned. */
   async setCategory(taskId: TaskId, categoryId: CategoryId): Promise<void> {
-    await updateTaskMetaById(this._app, taskId, () => ({ category: parseTaskCategory(categoryId) }))
+    await this.updateTaskMetaById(taskId, () => ({ category: parseTaskCategory(categoryId) }))
   }
 
   async setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void> {
@@ -60,12 +69,11 @@ export class TaskRepository implements ITaskRepository {
     }
 
     const isPredecessor = await this.createReferenceMatcher(predecessor, successor.path)
-    await updateTaskMeta(this._app, successor, (meta) => {
+    await this.updateTaskMetaById(successorId, (meta) => {
       const depends = meta.depends ?? []
       const name = depends.find(isPredecessor)?.name ?? this.createReference(predecessor, successor.path)
       return {
         depends: [{ name, type, lag: 0 }, ...depends.filter((item) => !isPredecessor(item))],
-        dependencies: undefined,
       }
     })
   }
@@ -77,10 +85,16 @@ export class TaskRepository implements ITaskRepository {
     }
 
     const isPredecessor = await this.createReferenceMatcher(predecessor, String(successorId))
-    await updateTaskMetaById(this._app, successorId, (meta) => ({
+    await this.updateTaskMetaById(successorId, (meta) => ({
       depends: meta.depends?.filter((item) => !isPredecessor(item)),
-      dependencies: undefined,
     }))
+  }
+
+  private async updateTaskMetaById(taskId: TaskId, update: (current: TaskMeta) => TaskMetaPatch | null): Promise<void> {
+    const file = resolveMarkdownFile(this._app, taskId)
+    if (file) {
+      await updateTaskMeta(this._app, file, update, this.properties)
+    }
   }
 
   /** Folders can't be linked in Obsidian, so they are referenced by name. */
@@ -106,19 +120,6 @@ export class TaskRepository implements ITaskRepository {
     const { name } = parseTaskMeta(await this._app.vault.read(task), task.basename)
     return [name ?? task.basename, task.basename].map((item) => item.toLowerCase())
   }
-}
-
-async function updateTaskMetaById(
-  app: App,
-  taskId: TaskId,
-  update: (current: TaskMeta) => TaskMetaPatch | null
-): Promise<void> {
-  const file = resolveMarkdownFile(app, taskId)
-  if (!file) {
-    return
-  }
-
-  await updateTaskMeta(app, file, update)
 }
 
 function resolveMarkdownFile(app: App, taskId: TaskId): TFile | null {

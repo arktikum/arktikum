@@ -3,6 +3,11 @@
   padding: var(--size-4-2);
 }
 
+/* A base embedded in a note has no height of its own. */
+.gantt-bases-view {
+  min-height: 400px;
+}
+
 .gantt-view-chart {
   height: 100%;
   width: 100%;

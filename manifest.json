@@ -1,7 +1,7 @@
 {
   "id": "arktikum",
   "name": "Arktikum",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "minAppVersion": "1.13.0",
   "description": "Turn your notes into tasks in one click. Simple project management with a Gantt chart and Kanban board, ready for your AI agent.",
   "author": "Arktikum",
