@@ -68,6 +68,10 @@ The `end` date is the day after the last day of work, so the task above runs fro
 
 </details>
 
+### Already using Bases?
+
+Choose **Gantt** as the layout of any base to see its notes on a chart, with the base's own filters, sorting and groups. If your dates have other names, such as `due`, pick them in the view settings.
+
 ### Plan with an agent
 
 Open your vault in your agent and try this:
