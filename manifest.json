@@ -5,6 +5,6 @@
   "minAppVersion": "1.8.7",
   "description": "Turn your notes into tasks in one click. Simple project management with a Gantt chart and Kanban board, ready for your AI agent.",
   "author": "Arktikum",
-  "authorUrl": "https://github.com/arktikum/arktikum",
+  "authorUrl": "https://github.com/arktikum",
   "isDesktopOnly": true
 }
