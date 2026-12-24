@@ -70,7 +70,7 @@ Open your vault in your agent and try this:
 
 ### Try the demo
 
-Open [`packages/obsidian/demo-vault`](packages/obsidian/demo-vault) as a vault. It has a sample project, but you need to build the plugin first with `pnpm install && pnpm build`.
+Try online demo [https://arktikum.github.io/arktikum/](https://arktikum.github.io/arktikum/)
 
 ## Feedback
 
