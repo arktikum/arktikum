@@ -1,4 +1,9 @@
 {
   "name": "@arktikum/arktikum-obsidian",
-  "root": "packages/obsidian"
+  "root": "packages/obsidian",
+  "targets": {
+    "build:pckg": {
+      "inputs": ["default", "^default", "{workspaceRoot}/manifest.json", "{workspaceRoot}/versions.json"]
+    }
+  }
 }

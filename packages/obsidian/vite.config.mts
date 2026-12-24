@@ -14,11 +14,13 @@ export default defineConfig(({ mode }) => ({
     {
       name: 'copy-obsidian-assets',
       closeBundle() {
+        // Obsidian requires the manifest in the root of the repository.
+        const rootDir = resolve(process.cwd(), '../..')
         const distDir = resolve(process.cwd(), 'dist')
         mkdirSync(distDir, { recursive: true })
 
         for (const asset of ['manifest.json', 'versions.json']) {
-          copyFileSync(resolve(process.cwd(), asset), resolve(distDir, asset))
+          copyFileSync(resolve(rootDir, asset), resolve(distDir, asset))
         }
       },
     },
