@@ -41,7 +41,9 @@ Agents are great with text files, and that's all an Arktikum project is. No serv
 
 1. In Obsidian, open **Settings → Community plugins → Browse**, then install and enable **Arktikum**.
 2. Right-click a folder and choose **New project**.
-3. Give your notes a `start` and an `end` date:
+3. Drag the bars to plan your project. New tasks start today.
+
+Your changes are saved in the notes, and you can edit them there too:
 
 ```yaml
 ---
@@ -50,7 +52,7 @@ end: 2027-01-16
 ---
 ```
 
-That's enough to see them on the chart. The `end` date is the day after the last day of work, so the task above runs from January 11 to 15.
+The `end` date is the day after the last day of work, so the task above runs from January 11 to 15.
 
 <details>
 <summary><b>All properties</b></summary>

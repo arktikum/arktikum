@@ -31,3 +31,24 @@ describe('TaskRepository.setProgress', () => {
     assert.equal(readContent(), withFrontmatter('type: bug', 'progress: 60'))
   })
 })
+
+describe('TaskRepository.setTaskDates', () => {
+  const start = new Date('2026-12-24')
+  const end = new Date('2026-12-28')
+
+  it('saves both dates for a task that had none', async () => {
+    const { app, readContent } = createVault('task.md', withFrontmatter('category: todo'))
+
+    await new TaskRepository(app).setTaskDates('task.md', start, end)
+
+    assert.equal(readContent(), withFrontmatter('category: todo', 'start: 2026-12-24', 'end: 2026-12-28'))
+  })
+
+  it('saves only the start for a milestone', async () => {
+    const { app, readContent } = createVault('task.md', withFrontmatter('start: 2026-12-01'))
+
+    await new TaskRepository(app).setTaskDates('task.md', start, start)
+
+    assert.equal(readContent(), withFrontmatter('start: 2026-12-24'))
+  })
+})

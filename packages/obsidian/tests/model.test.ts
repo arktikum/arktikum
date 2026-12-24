@@ -2,7 +2,7 @@ import type { Vault } from 'obsidian'
 
 import assert from 'node:assert/strict'
 import { TFile, TFolder } from 'obsidian'
-import { describe, it } from 'vitest'
+import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 
 import { DEFAULT_COLUMNS } from '../src/kanbanColumns.ts'
 import { buildBoardModel } from '../src/model.ts'
@@ -92,5 +92,47 @@ describe('buildBoardModel', () => {
     const { columns } = await buildBoardModel(vault, '')
 
     assert.equal(columns, DEFAULT_COLUMNS)
+  })
+})
+
+describe('buildBoardModel dates', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 23, 30) })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ['no dates', [], '2026-12-24', '2026-12-25'],
+    ['only an end', ['end: 2026-12-10'], '2026-12-09', '2026-12-10'],
+    ['only a start', ['type: task', 'start: 2026-12-10'], '2026-12-10', '2026-12-11'],
+    ['both dates', ['start: 2026-12-10', 'end: 2026-12-15'], '2026-12-10', '2026-12-15'],
+  ])('resolves the dates of a task with %s', async (_case, frontmatter, start, end) => {
+    const vault = createVault(createFolder('/', [createFile('a.md')]), [], { 'a.md': withFrontmatter(...frontmatter) })
+
+    const { model } = await buildBoardModel(vault, '')
+
+    assert.deepEqual(model.tasks[0]?.startDate, new Date(start))
+    assert.deepEqual(model.tasks[0]?.endDate, new Date(end))
+  })
+
+  it('shows a milestone without a date today', async () => {
+    const vault = createVault(createFolder('/', [createFile('a.md')]), [], { 'a.md': withFrontmatter('type: milestone') })
+
+    const { model } = await buildBoardModel(vault, '')
+
+    assert.deepEqual(model.tasks[0]?.startDate, new Date('2026-12-24'))
+  })
+
+  it('includes today in the timeline when a task has no dates', async () => {
+    const vault = createVault(createFolder('/', [createFile('a.md'), createFile('b.md')]), [], {
+      'a.md': withFrontmatter('start: 2026-03-02', 'end: 2026-03-05'),
+    })
+
+    const { model } = await buildBoardModel(vault, '')
+
+    assert.ok(model.end && model.end > new Date('2026-12-25'))
   })
 })

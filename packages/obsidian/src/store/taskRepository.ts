@@ -19,7 +19,8 @@ export class TaskRepository implements ITaskRepository {
 
   async setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void> {
     await updateTaskMetaById(this._app, taskId, (meta) => {
-      const isMilestone = meta.type === 'milestone' || (meta.type !== 'task' && meta.end === undefined)
+      const isMilestone =
+        meta.type === 'milestone' || (meta.type !== 'task' && meta.start !== undefined && meta.end === undefined)
 
       const newStart = toDateString(startDate)
       const newEnd = isMilestone ? undefined : toDateString(endDate)

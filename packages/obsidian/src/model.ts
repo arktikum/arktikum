@@ -32,6 +32,7 @@ interface PendingDependency {
  * task's category; tasks without one are unassigned and shown in the sidebar.
  * A category without a column gets a new one.
  * Typed dependencies come from task frontmatter.
+ * Tasks without dates are shown today. The dates are saved to the note only when the user drags the task.
  */
 export async function buildBoardModel(
   vault: Vault,
@@ -93,14 +94,13 @@ export async function buildBoardModel(
     if (type === 'summary') {
       tasks.push({ id, name, type: 'summary', parentId, columnId })
     } else if (type === 'milestone') {
-      tasks.push({ id, name, type: 'milestone', startDate: start, parentId, columnId })
+      tasks.push({ id, name, type: 'milestone', startDate: start ?? getToday(), parentId, columnId })
     } else {
       tasks.push({
         id,
         name,
         type: 'task',
-        startDate: start,
-        endDate: end,
+        ...resolveTaskDates(start, end),
         progress: meta.progress ?? 0,
         parentId,
         columnId,
@@ -146,6 +146,17 @@ export async function buildBoardModel(
     end,
   }
   return { model, columns }
+}
+
+function resolveTaskDates(start: Date | undefined, end: Date | undefined): { startDate: Date; endDate: Date } {
+  const startDate = start ?? (end ? addTime(end, -1, 'd') : getToday())
+  return { startDate, endDate: end ?? addTime(startDate, 1, 'd') }
+}
+
+/** The user's current day at midnight UTC, like the dates parsed from notes. */
+function getToday(): Date {
+  const now = new Date()
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
 function computeTimelineRange(tasks: readonly BoardTaskInput[]): { end?: Date; start?: Date } {
