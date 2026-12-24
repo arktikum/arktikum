@@ -5,12 +5,14 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import perfectionist from 'eslint-plugin-perfectionist'
 import reactPlugin from 'eslint-plugin-react'
-import importPlugin from 'eslint-plugin-import'
+import obsidianmd from 'eslint-plugin-obsidianmd'
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/build/**'],
+    ignores: ['**/dist/**', '**/node_modules/**', '**/build/**', '**/*.config.mts'],
   },
+  // The rules of the Obsidian plugin review. The review checks the whole repository, so they apply to every package.
+  ...obsidianmd.configs.recommended,
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
@@ -29,7 +31,6 @@ export default tseslint.config(
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
       react: reactPlugin,
-      import: importPlugin,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,

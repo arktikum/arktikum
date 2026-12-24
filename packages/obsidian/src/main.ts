@@ -82,7 +82,8 @@ export default class ArktikumPlugin extends Plugin {
   }
 
   async loadSettings(): Promise<void> {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData())
+    const savedSettings = (await this.loadData()) as Partial<GanttSettings> | null
+    this.settings = { ...DEFAULT_SETTINGS, ...savedSettings }
   }
 
   async saveSettings(): Promise<void> {

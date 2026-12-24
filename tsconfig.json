@@ -6,6 +6,10 @@
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
+    "paths": {
+      "@arktikum/arktikum-core": ["./packages/core/src/index.ts"],
+      "@arktikum/arktikum-core/board": ["./packages/core/src/board.ts"]
+    },
     "allowImportingTsExtensions": true,
     "isolatedModules": false,
     "moduleDetection": "force",

@@ -9,7 +9,7 @@ import { ViewStateRepository } from '../../src/store/viewStateRepository.ts'
 function createApp(): App {
   const storage = new Map<string, string>()
   return {
-    loadLocalStorage: (key: string) => JSON.parse(storage.get(key) ?? 'null'),
+    loadLocalStorage: (key: string) => (JSON.parse(storage.get(key) ?? 'null') as unknown),
     saveLocalStorage: (key: string, data: unknown) => storage.set(key, JSON.stringify(data)),
   } as unknown as App
 }

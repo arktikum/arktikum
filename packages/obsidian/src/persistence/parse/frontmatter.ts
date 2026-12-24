@@ -95,12 +95,7 @@ export function parseFrontmatter(content: string): Record<string, unknown> | nul
     return null
   }
 
-  const parsed = parseYaml(yaml)
-  if (!parsed || typeof parsed !== 'object') {
-    return null
-  }
-
-  return asRecord(parsed) ?? null
+  return asRecord(parseYaml(yaml)) ?? null
 }
 
 export function extractFrontmatter(content: string): string | null {

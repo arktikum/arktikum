@@ -118,7 +118,7 @@ export function KanbanChart({
         )}
         <Kanban.Board
           onTaskNavigation={onTaskNavigation}
-          onColumnRemove={onColumnRemove && handleColumnRemove}
+          onColumnRemove={onColumnRemove && ((columnId) => void handleColumnRemove(columnId))}
         />
       </Kanban.Container>
     </Kanban>
