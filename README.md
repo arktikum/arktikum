@@ -1,5 +1,7 @@
 <div align="center">
 
+English · [简体中文](README.zh-CN.md)
+
 <h1><img src="assets/logo.svg" width="40" height="40" align="absmiddle" alt=""> Arktikum</h1>
 
 ### Turn your notes into tasks in one click.
