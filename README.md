@@ -9,7 +9,9 @@ A Gantt chart and a Kanban board, made from the notes you already have.
 
 **No setup · No new system · No manual**
 
-[Get started](#get-started) · [Plan with an agent](#plan-with-an-agent) · [Report a bug](https://github.com/arktikum/arktikum/issues)
+**[Live demo](https://arktikum.github.io/arktikum/)** · [Get started](#get-started) · [Plan with an agent](#plan-with-an-agent) · [Report a bug](https://github.com/arktikum/arktikum/issues)
+
+<img src="assets/gantt.png" width="100%" alt="Arktikum Gantt chart in Obsidian: notes shown as tasks with dates, progress and dependencies">
 
 </div>
 
