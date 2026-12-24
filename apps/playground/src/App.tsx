@@ -27,6 +27,9 @@ export function App() {
           model={model}
           theme={theme}
           onThemeChange={setTheme}
+          initialState={{
+            sidebarCollapsed: false
+          }}
         />
       </Body>
     </Layout>
