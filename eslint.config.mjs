@@ -4,7 +4,6 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import perfectionist from 'eslint-plugin-perfectionist'
-import reactPlugin from 'eslint-plugin-react'
 import obsidianmd from 'eslint-plugin-obsidianmd'
 
 export default tseslint.config(
@@ -30,13 +29,10 @@ export default tseslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
-      react: reactPlugin,
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      ...reactPlugin.configs.flat['jsx-runtime'].rules,
       'react-refresh/only-export-components': 'off',
-      'react/react-in-jsx-scope': 0,
       '@typescript-eslint/consistent-type-definitions': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/no-unused-vars': [
@@ -49,11 +45,6 @@ export default tseslint.config(
       ],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       'no-console': 'error',
-    },
-    settings: {
-      react: {
-        version: 'detect',
-      },
     },
   },
   {

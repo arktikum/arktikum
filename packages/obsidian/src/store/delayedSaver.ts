@@ -1,5 +1,5 @@
 export class DelayedSaver<K, V> {
-  private readonly pending = new Map<K, { timer: ReturnType<typeof setTimeout>; value: V }>()
+  private readonly pending = new Map<K, { timer: number; value: V }>()
 
   constructor(
     private readonly save: (key: K, value: V) => void,
@@ -7,8 +7,8 @@ export class DelayedSaver<K, V> {
   ) {}
 
   schedule(key: K, value: V): void {
-    clearTimeout(this.pending.get(key)?.timer)
-    this.pending.set(key, { timer: setTimeout(() => this.saveNow(key), this.delay), value })
+    window.clearTimeout(this.pending.get(key)?.timer)
+    this.pending.set(key, { timer: window.setTimeout(() => this.saveNow(key), this.delay), value })
   }
 
   flush(): void {
@@ -20,7 +20,7 @@ export class DelayedSaver<K, V> {
   private saveNow(key: K): void {
     const item = this.pending.get(key)
     if (item) {
-      clearTimeout(item.timer)
+      window.clearTimeout(item.timer)
       this.pending.delete(key)
       this.save(key, item.value)
     }

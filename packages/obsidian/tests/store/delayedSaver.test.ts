@@ -8,6 +8,7 @@ describe('DelayedSaver', () => {
   let saver: DelayedSaver<string, number>
 
   beforeEach(() => {
+    vi.stubGlobal('window', globalThis)
     vi.useFakeTimers()
     saved = []
     saver = new DelayedSaver((key, value) => saved.push([key, value]), 100)
@@ -15,6 +16,7 @@ describe('DelayedSaver', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('saves only the last value of each key', () => {
