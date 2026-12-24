@@ -70,10 +70,6 @@ Open your vault in your agent and try this:
 
 > Plan a website launch in the `Website` folder. Make one note per task with these properties: `start` and `end` as YYYY-MM-DD, where `end` is the day after the last day of work, `category: todo`, and `depends` as a list of plain note names without brackets.
 
-### Try the demo
-
-Try online demo [https://arktikum.github.io/arktikum/](https://arktikum.github.io/arktikum/)
-
 ## Feedback
 
 Found a bug or missing something? [Open an issue](https://github.com/arktikum/arktikum/issues).
