@@ -33,6 +33,8 @@ Most project tools want to run your life. Arktikum just gets your project to the
 
 🔓 **Never get locked in.** Your plan is plain Markdown. It's yours, with or without Arktikum.
 
+🗂️ **Works with Bases.** Open any base as a Gantt chart.
+
 ## Your AI agent already knows how to use it
 
 Agents are great with text files, and that's all an Arktikum project is. No server, no API keys, no plugins for your agent. Ask Claude Code or Codex to plan your launch, then open the board and drag things around. You both work on the same notes.
@@ -67,10 +69,6 @@ The `end` date is the day after the last day of work, so the task above runs fro
 | `type: milestone` | Shows a milestone, which needs only a `start` date |
 
 </details>
-
-### Already using Bases?
-
-Choose **Gantt** as the layout of any base to see its notes on a chart, with the base's own filters, sorting and groups. If your dates have other names, such as `due`, pick them in the view settings.
 
 ### Plan with an agent
 
