@@ -23,10 +23,6 @@ export function sortByTaskOrder<T extends { path: string }>(
   return items.toSorted((a, b) => positionOf(a) - positionOf(b))
 }
 
-export function isInFolder(path: string, folderPath: string): boolean {
-  return path.startsWith(toPrefix(folderPath))
-}
-
 function toPrefix(projectPath: string): string {
   return projectPath === '' || projectPath === '/' ? '' : `${projectPath}/`
 }

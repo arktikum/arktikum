@@ -1,17 +1,9 @@
 import type { GanttSettings } from '@arktikum/arktikum-core'
-import type { App, SettingDefinitionItem, SettingDropdownControl, SettingSliderControl } from 'obsidian'
+import type { SettingDefinitionItem } from 'obsidian'
 
-import { PluginSettingTab, Setting } from 'obsidian'
+import { PluginSettingTab } from 'obsidian'
 
-import type ArktikumPlugin from './main'
-
-interface GanttSettingDefinition {
-  name: string
-  desc: string
-  control: SettingDropdownControl<'defaultUnit'> | SettingSliderControl<'defaultZoom' | 'rowHeight' | 'listWidth'>
-}
-
-const SETTING_DEFINITIONS: GanttSettingDefinition[] = [
+const SETTING_DEFINITIONS: SettingDefinitionItem<keyof GanttSettings>[] = [
   {
     name: 'Default time unit',
     desc: 'Time scale used when rendering a project.',
@@ -46,45 +38,7 @@ const SETTING_DEFINITIONS: GanttSettingDefinition[] = [
 ]
 
 export class GanttSettingTab extends PluginSettingTab {
-  constructor(
-    app: App,
-    private readonly plugin: ArktikumPlugin
-  ) {
-    super(app, plugin)
-  }
-
   getSettingDefinitions(): SettingDefinitionItem[] {
     return SETTING_DEFINITIONS
-  }
-
-  /** Used only by Obsidian versions before 1.13, which don't support setting definitions. */
-  display(): void {
-    const { containerEl } = this
-    containerEl.empty()
-
-    for (const { name, desc, control } of SETTING_DEFINITIONS) {
-      const setting = new Setting(containerEl).setName(name).setDesc(desc)
-      if (control.type === 'dropdown') {
-        setting.addDropdown((dropdown) =>
-          dropdown
-            .addOptions(control.options)
-            .setValue(this.plugin.settings[control.key])
-            .onChange((value) => this.saveSetting(control.key, value))
-        )
-      } else {
-        setting.addSlider((slider) =>
-          slider
-            .setLimits(control.min, control.max, control.step)
-            .setValue(this.plugin.settings[control.key])
-            .setDynamicTooltip()
-            .onChange((value) => this.saveSetting(control.key, value))
-        )
-      }
-    }
-  }
-
-  private async saveSetting(key: keyof GanttSettings, value: number | string): Promise<void> {
-    this.plugin.settings = { ...this.plugin.settings, [key]: value }
-    await this.plugin.saveSettings()
   }
 }
