@@ -1,4 +1,4 @@
-import type { DependencyType, IDependency, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { DependencyType, IDependency, IHistory, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
 import {
@@ -29,6 +29,7 @@ import type { ColumnRemoveHandler } from './KanbanChart.tsx'
 
 import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../settings.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
+import { useHistoryKeys } from '../useHistoryKeys.ts'
 import { GanttChart } from './GanttChart.tsx'
 import { KanbanChart } from './KanbanChart.tsx'
 
@@ -67,7 +68,7 @@ export interface BoardProps {
   /** Called with the whole model after every change made by the user. */
   onModelChange?: (model: BoardModel) => void
   onReady?: (handle: GanttChartHandle | null) => void
-  onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onTaskDatesChange?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onTaskProgressChange?: TaskProgressHandler
   onTaskMoved?: TaskMoveHandler
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
@@ -89,7 +90,7 @@ export function Board({
   onStateChange,
   onModelChange,
   onReady,
-  onTaskDragEnd,
+  onTaskDatesChange,
   onTaskProgressChange,
   onTaskMoved,
   onConnectionCreated,
@@ -110,6 +111,8 @@ export function Board({
   const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, unit, zoom } = state
   const selectedUnit = unit ?? settings.defaultUnit
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
+  const historyRef = useRef<IHistory | null>(null)
+  const handleKeyDown = useHistoryKeys(historyRef)
 
   const updateState = useCallback(
     (changes: Partial<BoardViewState>) => {
@@ -143,12 +146,12 @@ export function Board({
 
   const ganttModel = useMemo(() => toGanttModel(currentModel), [currentModel])
 
-  const handleTaskDragEnd = useCallback(
+  const handleTaskDatesChange = useCallback(
     (taskId: TaskId, startDate: Date, endDate: Date) => {
       updateTask(taskId, { startDate, endDate })
-      onTaskDragEnd?.(taskId, startDate, endDate)
+      onTaskDatesChange?.(taskId, startDate, endDate)
     },
-    [onTaskDragEnd, updateTask]
+    [onTaskDatesChange, updateTask]
   )
 
   const handleConnectionCreated = useCallback(
@@ -200,18 +203,14 @@ export function Board({
     [onTaskColumnChanged, updateTask]
   )
 
-  const handleTaskFinishedChange = useCallback(
-    (taskId: TaskId, finished: boolean) => {
-      const columnId = finished ? DONE_COLUMN_ID : IN_PROGRESS_COLUMN_ID
-      // The columns come from the project, so it may not have this one.
-      if (!modelRef.current.columns.some((column) => column.id === columnId)) {
-        return
-      }
-      chartHandleRef.current?.setTaskCategory(taskId, columnId)
-      handleTaskColumnChanged(taskId, columnId)
-    },
-    [handleTaskColumnChanged]
-  )
+  const handleTaskFinishedChange = useCallback((taskId: TaskId, finished: boolean) => {
+    const columnId = finished ? DONE_COLUMN_ID : IN_PROGRESS_COLUMN_ID
+    // The columns come from the project, so it may not have this one.
+    if (!modelRef.current.columns.some((column) => column.id === columnId)) {
+      return
+    }
+    chartHandleRef.current?.setTaskCategory(taskId, columnId)
+  }, [])
 
   const handleKanbanOrderChanged = useCallback(
     (order: readonly TaskId[]) => {
@@ -280,7 +279,13 @@ export function Board({
   const zoomOut = useCallback(() => zoomBy(0.8), [zoomBy])
 
   return (
-    <div className="arktikum-board">
+    <div
+      className="arktikum-board"
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      // A dropped card is rendered again in its new place and loses the focus.
+      onDrop={(event) => event.currentTarget.focus()}
+    >
       <div className="arktikum-board-toolbar">
         {branded && <Logo size={'small'} />}
         <IconButton
@@ -377,6 +382,7 @@ export function Board({
             model={currentModel}
             settings={settings}
             gap={GAP}
+            historyRef={historyRef}
             sidebarCollapsed={sidebarCollapsed}
             sidebarWidth={sidebarWidth}
             onSidebarWidthChange={handleSidebarWidthChange}
@@ -390,14 +396,16 @@ export function Board({
             model={ganttModel}
             settings={settings}
             gap={GAP}
+            historyRef={historyRef}
             unit={unit}
             zoom={zoom}
             onScaleChange={updateState}
             onReady={handleChartReady}
-            onTaskDragEnd={handleTaskDragEnd}
+            onTaskDatesChange={handleTaskDatesChange}
             onTaskMoved={handleTaskMoved}
             onConnectionCreated={handleConnectionCreated}
             onDependenciesRemoved={handleDependenciesRemoved}
+            onTaskColumnChanged={handleTaskColumnChanged}
             onTaskFinishedChange={handleTaskFinishedChange}
             onTaskProgressChange={handleTaskProgressChange}
             onTaskNavigation={onTaskNavigation}

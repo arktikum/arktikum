@@ -3,15 +3,18 @@ import type {
   DependencyType,
   IDependency,
   IDependencyInput,
+  IHistory,
   ITaskInput,
+  Task,
   TaskId,
   TimeScaleUnit,
 } from '@arktikum/gantt-core'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MutableRefObject } from 'react'
 
-import { createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
+import { bindHistory, createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
 import { Gantt } from '@arktikum/gantt-react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
+import { useEffect, useMemo, useRef } from 'react'
 
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
@@ -20,7 +23,6 @@ import type { TaskProgressHandler } from '../taskProgress.ts'
 
 import { addTime } from '../date.ts'
 import { watchTaskMoves } from '../taskMoves.ts'
-import { watchTaskProgress } from '../taskProgress.ts'
 import { NoTasksPlaceholder } from './NoTasksPlaceholder.tsx'
 
 const SCROLL_PADDING_DAYS = 3
@@ -43,7 +45,11 @@ export interface GanttChartProps {
   model: ProjectModel
   settings: GanttSettings
   onReady?: (handle: GanttChartHandle | null) => void
-  onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  /** Lets the parent undo and redo the changes made in the chart. */
+  historyRef?: MutableRefObject<IHistory | null>
+  /** Called on every step while a task is dragged. */
+  onTaskDatesChange?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
   onTaskFinishedChange?: (taskId: TaskId, finished: boolean) => void
   /** Called on every step while the slider is dragged. */
   onTaskProgressChange?: TaskProgressHandler
@@ -65,7 +71,9 @@ export function GanttChart({
   model,
   settings,
   onReady,
-  onTaskDragEnd,
+  historyRef,
+  onTaskDatesChange,
+  onTaskColumnChanged,
   onTaskFinishedChange,
   onTaskProgressChange,
   onTaskNavigation,
@@ -81,7 +89,7 @@ export function GanttChart({
   taskListWidth,
   onTaskListWidthChange,
 }: GanttChartProps) {
-  const { controller, dependencyGraph, taskStore } = useMemo(() => {
+  const { controller, taskStore } = useMemo(() => {
     const taskStore = new TaskStore()
     const dependencyGraph = new DependencyGraph()
     const start = model.start ?? new Date()
@@ -111,7 +119,7 @@ export function GanttChart({
     addDependencies(dependencyGraph, model.dependencies)
     controller.addTasks(model.tasks)
 
-    return { controller, dependencyGraph, taskStore }
+    return { controller, taskStore }
     // The unit and zoom are only the initial ones here. Later changes are applied by the effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new controller would lose the scroll and selection
   }, [model, settings])
@@ -125,16 +133,26 @@ export function GanttChart({
     }
   }, [controller, unit, zoom])
 
-  const onScaleChangeRef = useRef(onScaleChange)
+  const callbacks = {
+    onConnectionCreated,
+    onDependenciesRemoved,
+    onScaleChange,
+    onTaskColumnChanged,
+    onTaskDatesChange,
+    onTaskMoved,
+    onTaskProgressChange,
+  }
+  // The subscriptions below must survive new callbacks, or the undo history would be lost.
+  const callbacksRef = useRef(callbacks)
 
   useEffect(() => {
-    onScaleChangeRef.current = onScaleChange
-  }, [onScaleChange])
+    callbacksRef.current = callbacks
+  })
 
   useEffect(
     () =>
       controller.on('timeline:changed', ({ config }) =>
-        onScaleChangeRef.current?.({ unit: config.unit, zoom: config.pixelsPerUnit })
+        callbacksRef.current.onScaleChange?.({ unit: config.unit, zoom: config.pixelsPerUnit })
       ),
     [controller]
   )
@@ -143,55 +161,58 @@ export function GanttChart({
     controller.setCriticalPathEnabled(criticalPathEnabled)
   }, [controller, criticalPathEnabled])
 
-  const depsSnapshotRef = useRef<readonly IDependency[]>([])
-  const onDependenciesRemovedRef = useRef(onDependenciesRemoved)
-
   useEffect(() => {
-    onDependenciesRemovedRef.current = onDependenciesRemoved
-  }, [onDependenciesRemoved])
+    if (!historyRef) {
+      return
+    }
 
-  useEffect(() => {
-    depsSnapshotRef.current = dependencyGraph.getAll()
-
-    return controller.on('dependencies:removed', () => {
-      const current = dependencyGraph.getAll()
-      const currentIds = new Set(current.map((dependency) => dependency.id))
-      const removed = depsSnapshotRef.current.filter((dependency) => !currentIds.has(dependency.id))
-
-      if (removed.length > 0) {
-        onDependenciesRemovedRef.current?.(removed)
-      }
-
-      depsSnapshotRef.current = current
-    })
-  }, [controller, dependencyGraph])
-
-  const onTaskMovedRef = useRef(onTaskMoved)
-
-  useEffect(() => {
-    onTaskMovedRef.current = onTaskMoved
-  }, [onTaskMoved])
-
-  useEffect(
-    () => watchTaskMoves(controller, taskStore, (move) => onTaskMovedRef.current?.(move) ?? true),
-    [controller, taskStore]
-  )
-
-  const onTaskProgressChangeRef = useRef(onTaskProgressChange)
-
-  useEffect(() => {
-    onTaskProgressChangeRef.current = onTaskProgressChange
-  }, [onTaskProgressChange])
+    const history = bindHistory(controller)
+    historyRef.current = history
+    return () => {
+      history.dispose()
+      historyRef.current = null
+    }
+  }, [controller, historyRef])
 
   useEffect(
     () =>
-      watchTaskProgress(
-        controller,
-        taskStore,
-        model.tasks.flatMap(({ id }) => id ?? []),
-        (taskId, progress) => onTaskProgressChangeRef.current?.(taskId, progress)
+      controller.on('tasks:updated', ({ taskId, change: { previous, current } }) => {
+        const { onTaskColumnChanged, onTaskDatesChange, onTaskProgressChange } = callbacksRef.current
+        const dates = getDates(current)
+        if (dates && !isSameDates(dates, getDates(previous))) {
+          onTaskDatesChange?.(taskId, dates.startDate, dates.endDate)
+        }
+        if (current.type === 'task' && previous.type === 'task' && current.progress !== previous.progress) {
+          onTaskProgressChange?.(taskId, current.progress)
+        }
+        if (previous.categoryId !== current.categoryId) {
+          onTaskColumnChanged?.(taskId, current.categoryId ?? UNASSIGNED_CATEGORY_ID)
+        }
+      }),
+    [controller]
+  )
+
+  useEffect(
+    () =>
+      controller.on('dependencies:added', ({ dependencies }) => {
+        for (const { predecessorId, successorId, type } of dependencies) {
+          callbacksRef.current.onConnectionCreated?.(predecessorId, successorId, type)
+        }
+      }),
+    [controller]
+  )
+
+  useEffect(
+    () =>
+      controller.on('dependencies:removed', ({ dependencies }) =>
+        callbacksRef.current.onDependenciesRemoved?.(dependencies)
       ),
-    [controller, taskStore, model.tasks]
+    [controller]
+  )
+
+  useEffect(
+    () => watchTaskMoves(controller, taskStore, (move) => callbacksRef.current.onTaskMoved?.(move) ?? true),
+    [controller, taskStore]
   )
 
   useEffect(() => {
@@ -235,21 +256,6 @@ export function GanttChart({
     return unsubscribe
   }, [controller, model.tasks])
 
-  const handleTaskDragEnd = useCallback(
-    (taskId: TaskId, startDate: Date, endDate: Date) => {
-      onTaskDragEnd?.(taskId, startDate, endDate)
-    },
-    [onTaskDragEnd]
-  )
-
-  const handleConnectionCreated = useCallback(
-    (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => {
-      onConnectionCreated?.(predecessorId, successorId, type)
-      depsSnapshotRef.current = dependencyGraph.getAll()
-    },
-    [dependencyGraph, onConnectionCreated]
-  )
-
   const listWidth = taskListWidth ?? settings.listWidth
 
   const cssVars = {
@@ -269,7 +275,6 @@ export function GanttChart({
         taskStore={taskStore}
         taskListCollapsible={!taskListControlled}
         defaultTaskListCollapsed={true}
-        onConnectionCreated={handleConnectionCreated}
       >
         <Gantt.Container gap={gap}>
           {showTaskList && (
@@ -288,7 +293,6 @@ export function GanttChart({
             <Gantt.ScrollContainer>
               <Gantt.Grid />
               <Gantt.TaskBars
-                onTaskDragEnd={handleTaskDragEnd}
                 onTaskFinishedChange={onTaskFinishedChange}
               />
               <Gantt.Dependencies />
@@ -298,6 +302,27 @@ export function GanttChart({
       </Gantt>
     </div>
   )
+}
+
+interface TaskDates {
+  startDate: Date
+  endDate: Date
+}
+
+/** The dates of a summary come from its children. */
+function getDates(task: Task): TaskDates | null {
+  switch (task.type) {
+    case 'summary':
+      return null
+    case 'milestone':
+      return { startDate: task.date, endDate: task.date }
+    case 'task':
+      return task
+  }
+}
+
+function isSameDates(a: TaskDates, b: TaskDates | null): boolean {
+  return a.startDate.getTime() === b?.startDate.getTime() && a.endDate.getTime() === b.endDate.getTime()
 }
 
 function addDependencies(graph: DependencyGraph, dependencies: readonly IDependencyInput[]): void {

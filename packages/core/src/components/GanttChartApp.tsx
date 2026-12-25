@@ -14,7 +14,7 @@ export interface GanttChartAppProps {
   settings: GanttSettings
   loadModel: (path: string) => Promise<ProjectModel>
   onReady?: (handle: GanttChartHandle | null) => void
-  onTaskDragEnd?: (taskId: TaskId, startDate: Date, endDate: Date) => void
+  onTaskDatesChange?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskMoved?: TaskMoveHandler

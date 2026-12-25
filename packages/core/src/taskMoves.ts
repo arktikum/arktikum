@@ -16,28 +16,20 @@ export interface TaskMove {
 export type TaskMoveHandler = (move: TaskMove) => boolean
 
 export function watchTaskMoves(controller: GanttController, taskStore: TaskStore, onMove: TaskMoveHandler): () => void {
-  let previous = getTaskPositions(taskStore)
   let isUndoing = false
 
-  return controller.on('tasks:moved', ({ taskId }) => {
+  return controller.on('tasks:moved', ({ taskId, from, to }) => {
+    const parentChanged = from.parentId !== to.parentId
     // Undoing is a move as well, so it fires the same event.
-    if (isUndoing) {
+    if (isUndoing || (!parentChanged && from.afterId === to.afterId)) {
       return
     }
 
-    const positions = getTaskPositions(taskStore)
-    const before = previous.find((position) => position.id === taskId)
-    const after = positions.find((position) => position.id === taskId)
-    const parentChanged = before !== undefined && before.parentId !== after?.parentId
-
-    if (onMove({ taskId, parentChanged, positions }) || before === undefined) {
-      previous = positions
-      return
+    if (!onMove({ taskId, parentChanged, positions: getTaskPositions(taskStore) })) {
+      isUndoing = true
+      controller.moveTask(taskId, from.parentId, from.afterId)
+      isUndoing = false
     }
-
-    isUndoing = true
-    controller.moveTask(taskId, before.parentId, findNextSibling(previous, before, taskStore))
-    isUndoing = false
   })
 }
 
@@ -70,11 +62,4 @@ function getTaskPositions(taskStore: TaskStore): TaskPosition[] {
   const firstId = taskStore.getAt(0)
   collect(firstId !== undefined ? taskStore.getSiblings(firstId) : [], null)
   return positions
-}
-
-function findNextSibling(positions: readonly TaskPosition[], task: TaskPosition, taskStore: TaskStore): TaskId | null {
-  const next = positions
-    .slice(positions.indexOf(task) + 1)
-    .find((position) => position.parentId === task.parentId && taskStore.has(position.id))
-  return next?.id ?? null
 }

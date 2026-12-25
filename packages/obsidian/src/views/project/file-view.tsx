@@ -6,7 +6,7 @@ import type { WorkspaceLeaf } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
 import { BoardApp } from '@arktikum/arktikum-core'
-import { debounce, FileView, Notice, TFile } from 'obsidian'
+import { FileView, Notice, TFile } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
 import type ArktikumPlugin from '../../main'
@@ -16,6 +16,7 @@ import { confirm } from '../../components/confirmModal.ts'
 import { DEFAULT_COLUMNS } from '../../domain/kanbanColumns.ts'
 import { ARKTIKUM_ICON_ID } from '../../icons.ts'
 import { TaskRepository } from '../../store/taskRepository.ts'
+import { debounceByTask } from '../../utils/debounceByTask.ts'
 import { openTask } from '../../utils/openTask.ts'
 import { parseGanttFileMeta } from './persistence/project.ts'
 import { buildBoardModel, resolveProjectFolder } from './project'
@@ -26,7 +27,7 @@ import { toTaskOrder } from './taskOrder.ts'
 export const GANTT_FILE_VIEW_TYPE = 'arktikum-gantt-file-view'
 export const PROJECT_FILE_EXTENSION = 'project'
 
-const PROGRESS_SAVE_DELAY = 400
+const SAVE_DELAY = 400
 
 export class GanttFileView extends FileView {
   private readonly projectRepository: ProjectRepository
@@ -98,6 +99,7 @@ export class GanttFileView extends FileView {
   }
 
   private unmount(): void {
+    this.handleTaskDatesChangeDelayed.run()
     this.handleTaskProgressChangeDelayed.run()
     this.root?.unmount()
     this.root = null
@@ -110,15 +112,16 @@ export class GanttFileView extends FileView {
     }
   }
 
-  private readonly handleTaskDragEnd = (taskId: TaskId, startDate: Date, endDate: Date): void => {
-    this.notifyOnError(this.taskRepository.setTaskDates(taskId, startDate, endDate), 'dates')
-  }
+  private readonly handleTaskDatesChangeDelayed = debounceByTask(
+    (taskId: TaskId, startDate: Date, endDate: Date) =>
+      this.notifyOnError(this.taskRepository.setTaskDates(taskId, startDate, endDate), 'dates'),
+    SAVE_DELAY
+  )
 
-  private readonly handleTaskProgressChangeDelayed = debounce(
+  private readonly handleTaskProgressChangeDelayed = debounceByTask(
     (taskId: TaskId, progress: number) =>
       this.notifyOnError(this.taskRepository.setProgress(taskId, progress), 'progress'),
-    PROGRESS_SAVE_DELAY,
-    true
+    SAVE_DELAY
   )
 
   private readonly handleConnectionCreated = (
@@ -216,6 +219,7 @@ export class GanttFileView extends FileView {
 
   /** The board is edited only while it has focus, so its own changes are never taken for changes made elsewhere. */
   private async rememberSnapshot(): Promise<void> {
+    this.handleTaskDatesChangeDelayed.run()
     this.handleTaskProgressChangeDelayed.run()
     await this.saving
     this.snapshot = this.takeSnapshot()
@@ -265,7 +269,7 @@ export class GanttFileView extends FileView {
         path={this.projectPath}
         settings={this.plugin.settings}
         loadModel={this.loadModel}
-        onTaskDragEnd={this.handleTaskDragEnd}
+        onTaskDatesChange={this.handleTaskDatesChangeDelayed}
         onTaskProgressChange={this.handleTaskProgressChangeDelayed}
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}

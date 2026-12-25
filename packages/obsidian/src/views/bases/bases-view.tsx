@@ -12,6 +12,7 @@ import type ArktikumPlugin from '../../main'
 
 import { DEFAULT_TASK_PROPERTIES, type TaskProperties } from '../../models/task.ts'
 import { TaskRepository } from '../../store/taskRepository.ts'
+import { debounceByTask } from '../../utils/debounceByTask.ts'
 import { openTask } from '../../utils/openTask.ts'
 import { buildBasesModel, hasSameTasks } from './basesModel.ts'
 
@@ -19,7 +20,7 @@ export const GANTT_BASES_VIEW_TYPE = 'arktikum-gantt'
 
 /** Long enough for the changes made on the board to reach the notes. */
 const REFRESH_DELAY = 1000
-const PROGRESS_SAVE_DELAY = 400
+const SAVE_DELAY = 400
 
 export class GanttBasesView extends BasesView {
   readonly type = GANTT_BASES_VIEW_TYPE
@@ -52,6 +53,7 @@ export class GanttBasesView extends BasesView {
 
   onunload(): void {
     this.refreshDelayed.cancel()
+    this.handleTaskDatesChangeDelayed.run()
     this.handleTaskProgressChangeDelayed.run()
     this.root.unmount()
   }
@@ -88,15 +90,16 @@ export class GanttBasesView extends BasesView {
     })
   }
 
-  private readonly handleTaskDragEnd = (taskId: TaskId, startDate: Date, endDate: Date): void => {
-    this.notifyOnError(this.taskRepository.setTaskDates(taskId, startDate, endDate), 'dates')
-  }
+  private readonly handleTaskDatesChangeDelayed = debounceByTask(
+    (taskId: TaskId, startDate: Date, endDate: Date) =>
+      this.notifyOnError(this.taskRepository.setTaskDates(taskId, startDate, endDate), 'dates'),
+    SAVE_DELAY
+  )
 
-  private readonly handleTaskProgressChangeDelayed = debounce(
+  private readonly handleTaskProgressChangeDelayed = debounceByTask(
     (taskId: TaskId, progress: number) =>
       this.notifyOnError(this.taskRepository.setProgress(taskId, progress), 'progress'),
-    PROGRESS_SAVE_DELAY,
-    true
+    SAVE_DELAY
   )
 
   private readonly handleConnectionCreated = (
@@ -153,7 +156,7 @@ export class GanttBasesView extends BasesView {
         initialState={this.viewState}
         onStateChange={this.handleStateChange}
         onModelChange={this.handleModelChange}
-        onTaskDragEnd={this.handleTaskDragEnd}
+        onTaskDatesChange={this.handleTaskDatesChangeDelayed}
         onTaskProgressChange={this.handleTaskProgressChangeDelayed}
         onConnectionCreated={this.handleConnectionCreated}
         onDependenciesRemoved={this.handleDependenciesRemoved}
