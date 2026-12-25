@@ -1,6 +1,6 @@
 import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
 import type { IDependencyInput } from '@arktikum/gantt-core'
-import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
+import type { CategoryId, ITag, ITaskCategory } from '@arktikum/kanban-core'
 
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 
@@ -16,10 +16,20 @@ const BOARD_COLUMNS: ITaskCategory[] = [
   { id: UNASSIGNED_CATEGORY_ID, title: 'Unassigned', color: '#64748b' },
 ]
 
+/** The same colors as in the Obsidian plugin. */
+const BOARD_TAGS: ITag[] = [
+  { id: 'design', color: '#ec4899' },
+  { id: 'payments', color: '#06b6d4' },
+  { id: 'security', color: '#84cc16' },
+  { id: 'urgent', color: '#f97316' },
+  { id: 'bug', color: '#ef4444' },
+]
+
 interface MockTask {
   id: string
   name: string
   columnId: CategoryId
+  tags?: string[]
   /** Working days since the project start. The current week is always days 15-19. */
   start: number
   /** Length in working days. A task without it is a milestone. */
@@ -57,11 +67,12 @@ const PHASES: MockPhase[] = [
     id: 'design',
     name: 'Design',
     tasks: [
-      { id: 'wireframes', name: 'Create wireframes', columnId: 'done', start: 6, days: 3 },
+      { id: 'wireframes', name: 'Create wireframes', columnId: 'done', tags: ['design'], start: 6, days: 3 },
       {
         id: 'screens',
         name: 'Design dashboard and billing screens',
         columnId: 'done',
+        tags: ['design', 'payments'],
         start: 9,
         days: 5,
         after: ['wireframes'],
@@ -70,6 +81,7 @@ const PHASES: MockPhase[] = [
         id: 'accessibility',
         name: 'Review contrast and keyboard navigation',
         columnId: 'in-progress',
+        tags: ['design'],
         start: 14,
         days: 5,
         progress: 50,
@@ -86,6 +98,7 @@ const PHASES: MockPhase[] = [
         id: 'sso',
         name: 'Add single sign-on with Google and Microsoft',
         columnId: 'done',
+        tags: ['security'],
         start: 9,
         days: 6,
         after: ['schema'],
@@ -94,6 +107,7 @@ const PHASES: MockPhase[] = [
         id: 'payments-api',
         name: 'Build invoices and payments API',
         columnId: 'in-progress',
+        tags: ['payments'],
         start: 12,
         days: 9,
         progress: 65,
@@ -111,6 +125,7 @@ const PHASES: MockPhase[] = [
         id: 'migration',
         name: 'Migrate existing customer accounts without downtime or password resets',
         columnId: 'todo',
+        tags: ['urgent'],
         start: 21,
         days: 6,
         after: ['sso'],
@@ -126,6 +141,7 @@ const PHASES: MockPhase[] = [
         id: 'login',
         name: 'Build login and password reset',
         columnId: 'in-progress',
+        tags: ['security', 'urgent'],
         start: 15,
         days: 5,
         progress: 40,
@@ -140,7 +156,7 @@ const PHASES: MockPhase[] = [
         progress: 25,
       },
       { id: 'settings', name: 'Build team settings', columnId: 'todo', start: 23, days: 5, after: ['dashboard'] },
-      { id: 'billing-pages', name: 'Build billing pages', columnId: 'todo', start: 21, days: 6 },
+      { id: 'billing-pages', name: 'Build billing pages', columnId: 'todo', tags: ['payments'], start: 21, days: 6 },
       { id: 'beta-ready', name: 'Beta ready', columnId: 'todo', start: 28, after: ['settings', 'billing-pages'] },
     ],
   },
@@ -148,10 +164,25 @@ const PHASES: MockPhase[] = [
     id: 'testing',
     name: 'Testing',
     tasks: [
-      { id: 'e2e-tests', name: 'Write end-to-end tests for login and payments', columnId: 'todo', start: 22, days: 5 },
+      {
+        id: 'e2e-tests',
+        name: 'Write end-to-end tests for login and payments',
+        columnId: 'todo',
+        tags: ['security', 'payments'],
+        start: 22,
+        days: 5,
+      },
       { id: 'load-tests', name: 'Run load tests', columnId: 'todo', start: 27, days: 3 },
       { id: 'beta', name: 'Run beta with 20 customers', columnId: 'todo', start: 28, days: 7 },
-      { id: 'beta-fixes', name: 'Fix issues found in beta', columnId: 'todo', start: 35, days: 4, after: ['beta'] },
+      {
+        id: 'beta-fixes',
+        name: 'Fix issues found in beta',
+        columnId: 'todo',
+        tags: ['bug'],
+        start: 35,
+        days: 4,
+        after: ['beta'],
+      },
     ],
   },
   {
@@ -194,6 +225,7 @@ export function generateBoardData(today = new Date()): BoardModel {
   return {
     name: 'Customer portal',
     columns: BOARD_COLUMNS,
+    tags: BOARD_TAGS,
     tasks: PHASES.flatMap((phase) => toBoardTasks(phase, projectStart)),
     dependencies: mockTasks.flatMap(toDependencies),
     start: new Date(projectStart.getTime() - TIMELINE_PADDING_DAYS * DAY),
@@ -204,8 +236,8 @@ export function generateBoardData(today = new Date()): BoardModel {
 function toBoardTasks({ id: parentId, name, tasks }: MockPhase, projectStart: Date): BoardTaskInput[] {
   return [
     { id: parentId, name, type: 'summary' },
-    ...tasks.map(({ id, name, columnId, start, days, progress }): BoardTaskInput => {
-      const task = { id, name, parentId, columnId, startDate: addWorkdays(projectStart, start) }
+    ...tasks.map(({ id, name, columnId, tags, start, days, progress }): BoardTaskInput => {
+      const task = { id, name, parentId, columnId, tags, startDate: addWorkdays(projectStart, start) }
       if (days === undefined) {
         return { ...task, type: 'milestone' }
       }
