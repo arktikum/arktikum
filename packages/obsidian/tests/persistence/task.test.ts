@@ -34,6 +34,16 @@ describe('parseTaskMeta', () => {
     ])
   })
 
+  it.each([
+    ['tags: [frontend, "#design", frontend, 2027]', ['frontend', 'design', '2027']],
+    ['tags: frontend, design', ['frontend', 'design']],
+    ['tags: [null, ""]', undefined],
+    ['tags:', undefined],
+    ['type: task', undefined],
+  ])('reads tags from "%s"', (line, tags) => {
+    assert.deepEqual(parseTaskMeta(withFrontmatter(line), 'file-name').tags, tags)
+  })
+
   it('reads the category', () => {
     const task = parseTaskMeta(withFrontmatter('category: in-progress'), 'file-name')
 

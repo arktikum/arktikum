@@ -42,6 +42,7 @@ export function parseTaskMetaFromRecord(
     progress: asNumber(record['progress']),
     type: parseTaskType(record['type']),
     category: parseTaskCategory(record['category']),
+    tags: parseTags(record['tags']),
     depends: parseDependencyRefs(record[properties.depends]),
   }
 }
@@ -90,6 +91,13 @@ function parseTaskType(value: unknown): TaskMeta['type'] {
 export function parseTaskCategory(value: unknown): TaskMeta['category'] {
   const category = asId(value)
   return category === UNASSIGNED_CATEGORY_ID ? undefined : category
+}
+
+/** Like Obsidian, accepts a list or a text with several tags, with or without `#`. */
+function parseTags(value: unknown): string[] | undefined {
+  const items: unknown[] = Array.isArray(value) ? value : (asId(value)?.split(/[\s,]+/) ?? [])
+  const tags = items.map((item) => asId(item)?.replace(/^#/, '') ?? '').filter((tag) => tag !== '')
+  return tags.length > 0 ? [...new Set(tags)] : undefined
 }
 
 function stringifyDependency(dependency: TaskDependency): string {

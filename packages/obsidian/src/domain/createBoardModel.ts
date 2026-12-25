@@ -9,6 +9,7 @@ import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 
 import type { ProjectGroup, ProjectItem, ProjectNote } from '../models/projectItem.ts'
 
+import { getTags } from './tags.ts'
 import { findLinkedFile, getReferenceName } from './taskReference.ts'
 
 /** Tasks without dates are shown today. The dates are saved to the note only when the user drags the task. */
@@ -19,7 +20,14 @@ export function createBoardModel(
   columns: ITaskCategory[]
 ): BoardModel {
   const tasks = items.map((item) => (item.type === 'group' ? toSummaryTask(item) : toTask(item)))
-  return { name, columns, tasks, dependencies: resolveDependencies(app, items), ...computeTimelineRange(tasks) }
+  return {
+    name,
+    columns,
+    tags: getTags(items),
+    tasks,
+    dependencies: resolveDependencies(app, items),
+    ...computeTimelineRange(tasks),
+  }
 }
 
 /** Summary tasks have no Kanban card, so their categories don't count. */
@@ -43,6 +51,7 @@ function toTask({ file, meta, parentId }: ProjectNote): BoardTaskInput {
     type,
     parentId,
     columnId: meta.category ?? UNASSIGNED_CATEGORY_ID,
+    tags: meta.tags,
   }
 
   switch (type) {

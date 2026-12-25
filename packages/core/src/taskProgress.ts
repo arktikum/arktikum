@@ -14,13 +14,11 @@ export function watchTaskProgress(
   }
   const previous = new Map(taskIds.map((taskId) => [taskId, getProgress(taskId)]))
 
-  return controller.on('tasks:updated', ({ taskIds: updatedIds }) => {
-    for (const taskId of updatedIds) {
-      const progress = getProgress(taskId)
-      if (progress !== undefined && progress !== previous.get(taskId)) {
-        previous.set(taskId, progress)
-        onChange(taskId, progress)
-      }
+  return controller.on('tasks:updated', ({ taskId }) => {
+    const progress = getProgress(taskId)
+    if (progress !== undefined && progress !== previous.get(taskId)) {
+      previous.set(taskId, progress)
+      onChange(taskId, progress)
     }
   })
 }

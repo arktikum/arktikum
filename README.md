@@ -65,6 +65,7 @@ The `end` date is the day after the last day of work, so the task above runs fro
 |---|---|
 | `progress` | Percent done, from 0 to 100 |
 | `category` | Kanban column: `todo`, `in-progress`, `done` or your own |
+| `tags` | Colored labels on the Kanban card |
 | `depends` | List of notes that this task depends on, as names or links: `"[[Design]]"` |
 | `type: milestone` | Shows a milestone, which needs only a `start` date |
 

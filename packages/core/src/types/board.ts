@@ -1,5 +1,5 @@
 import type { IDependencyInput, ITaskInput, TaskId } from '@arktikum/gantt-core'
-import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
+import type { CategoryId, ITag, ITaskCategory, TagId } from '@arktikum/kanban-core'
 
 /**
  * A task shared by the Gantt and Kanban views. The `columnId` is the Kanban
@@ -7,11 +7,14 @@ import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
  */
 export interface BoardTaskInput extends ITaskInput {
   columnId?: CategoryId
+  tags?: readonly TagId[]
 }
 
 export interface BoardModel {
   name: string
   columns: ITaskCategory[]
+  /** Colors of the tags that the tasks use. */
+  tags?: readonly ITag[]
   tasks: BoardTaskInput[]
   dependencies?: IDependencyInput[]
   /** Kanban cards from top to bottom. One list for all columns. */

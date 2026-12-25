@@ -65,6 +65,7 @@ end: 2027-01-16
 |---|---|
 | `progress` | 完成百分比，从 0 到 100 |
 | `category` | 看板列：`todo`、`in-progress`、`done`，或自定义的列 |
+| `tags` | 看板卡片上的彩色标签 |
 | `depends` | 此任务所依赖的笔记列表，可以写名称或链接：`"[[设计]]"` |
 | `type: milestone` | 显示为里程碑，只需要 `start` 日期 |
 

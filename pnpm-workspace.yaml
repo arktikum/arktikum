@@ -3,24 +3,24 @@ packages:
   - packages/obsidian
   - apps/*
 
-onlyBuiltDependencies:
-  - esbuild
-  - nx
-
 catalog:
-  'vite': 7.1.5
-  'vite-plugin-dts': 4.5.4
-  'vite-plugin-checker': 0.10.2
-  'vitest': 3.2.4
-  'react': 18.3.1
-  'react-dom': 18.3.1
-  '@arktikum/gantt-core': 0.0.10
-  '@arktikum/gantt-react': 0.0.14
-  '@arktikum/kanban-core': 0.0.4
-  '@arktikum/kanban-react': 0.0.7
+  '@arktikum/components-react': 0.0.7
   '@arktikum/components-site': 0.0.9
-  '@arktikum/components-react': 0.0.6
+  '@arktikum/gantt-core': 0.0.11
+  '@arktikum/gantt-react': 0.0.16
+  '@arktikum/kanban-core': 0.0.6
+  '@arktikum/kanban-react': 0.0.9
   '@types/node': 24.5.0
   '@types/react': 18.3.1
   '@types/react-dom': 18.3.1
   '@vitejs/plugin-react': 4.5.2
+  react: 18.3.1
+  react-dom: 18.3.1
+  vite: 7.1.5
+  vite-plugin-checker: 0.10.2
+  vite-plugin-dts: 4.5.4
+  vitest: 3.2.4
+
+onlyBuiltDependencies:
+  - esbuild
+  - nx

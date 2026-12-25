@@ -41,7 +41,7 @@ export function KanbanChart({
   onColumnRemove,
 }: KanbanChartProps) {
   const controller = useMemo(() => {
-    const kanban = createKanban({ columns: model.columns })
+    const kanban = createKanban({ columns: model.columns, tags: model.tags })
 
     for (const task of sortByKanbanOrder(model.tasks, model.kanbanOrder ?? [])) {
       if (task.type === 'summary') {

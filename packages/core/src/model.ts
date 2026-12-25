@@ -14,6 +14,7 @@ export interface TaskMeta {
   type?: 'task' | 'milestone' | 'summary'
   /** Id of the task's Kanban column. */
   category?: string
+  tags?: string[]
   depends?: TaskDependency[]
 }
 
