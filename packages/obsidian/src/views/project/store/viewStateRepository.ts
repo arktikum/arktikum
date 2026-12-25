@@ -1,8 +1,8 @@
 import type { App, TFile, WorkspaceLeaf } from 'obsidian'
 
-import type { SavedViewState } from '../persistence/viewState.ts'
+import type { SavedViewState } from '../models/viewState.ts'
 
-import { asRecord } from '../persistence/parse/primitives.ts'
+import { asRecord } from '../../../persistence/parse/primitives.ts'
 import { parseViewState } from '../persistence/viewState.ts'
 
 const STORAGE_KEY = 'arktikum-view-state'

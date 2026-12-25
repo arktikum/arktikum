@@ -1,117 +1,32 @@
-import type { GanttFileMeta, KanbanColumn, TaskMeta } from '@arktikum/arktikum-core'
+import type { TaskMeta } from '@arktikum/arktikum-core'
 import type { BoardModel, BoardTaskInput } from '@arktikum/arktikum-core/board'
 import type { IDependencyInput } from '@arktikum/gantt-core'
-import type { App, Vault } from 'obsidian'
+import type { ITaskCategory } from '@arktikum/kanban-core'
+import type { App, TFile } from 'obsidian'
 
 import { addTime, parseDate } from '@arktikum/arktikum-core'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
-import { TFile, TFolder } from 'obsidian'
 
-import { addMissingColumns, DEFAULT_COLUMNS, toBoardColumns } from './kanbanColumns.ts'
-import { parseTaskMeta } from './persistence/task.ts'
-import { sortByTaskOrder, toVaultPaths } from './taskOrder.ts'
+import type { ProjectGroup, ProjectItem, ProjectNote } from '../models/projectItem.ts'
+
 import { findLinkedFile, getReferenceName } from './taskReference.ts'
 
-export interface ProjectBoard {
-  model: BoardModel
-  /** The given columns, plus the ones that were only found in tasks. */
-  columns: readonly KanbanColumn[]
-}
-
-interface ProjectGroup {
-  type: 'group'
-  id: string
-  name: string
-  parentId: string | null
-}
-
-interface ProjectNote {
-  type: 'note'
-  file: TFile
-  meta: TaskMeta
-  parentId: string | null
-}
-
-/** Groups and notes from top to bottom. */
-export type ProjectItem = ProjectGroup | ProjectNote
-
-interface ProjectContents {
-  name: string
-  items: readonly ProjectItem[]
-  columns?: readonly KanbanColumn[]
-  kanbanOrder?: readonly string[]
-}
-
-/**
- * Builds the board model for a project folder.
- *
- * Every subfolder becomes a summary task (the project folder itself is not shown), every markdown file becomes a task
- * (or milestone) driven by its frontmatter.
- */
-export async function buildBoardModel(
+/** Tasks without dates are shown today. The dates are saved to the note only when the user drags the task. */
+export function createBoardModel(
   app: App,
-  folderPath: string,
-  order: readonly string[] = [],
-  kanbanOrder: readonly string[] = [],
-  columns: readonly KanbanColumn[] = DEFAULT_COLUMNS
-): Promise<ProjectBoard> {
-  const { vault } = app
-  const folder = resolveFolder(vault, folderPath)
-  const items: ProjectItem[] = []
-
-  const collectChildren = async (current: TFolder, parentId: string | null): Promise<void> => {
-    const children = current.children.filter(
-      (child): child is TFile | TFolder =>
-        child instanceof TFolder || (child instanceof TFile && child.extension === 'md')
-    )
-    const subfolders = children.filter((child) => child instanceof TFolder)
-    const files = children.filter((child) => child instanceof TFile)
-
-    for (const child of sortByTaskOrder([...subfolders, ...files], order, folder.path)) {
-      if (child instanceof TFolder) {
-        items.push({ type: 'group', id: child.path, name: child.name, parentId })
-        await collectChildren(child, child.path)
-      } else {
-        const meta = parseTaskMeta(await vault.cachedRead(child), child.basename)
-        items.push({ type: 'note', file: child, meta, parentId })
-      }
-    }
-  }
-
-  await collectChildren(folder, null)
-
-  return createProjectBoard(app, {
-    name: folder.path === vault.getRoot().path ? vault.getName() : folder.name,
-    items,
-    columns,
-    kanbanOrder: toVaultPaths(kanbanOrder, folder.path),
-  })
-}
-
-/**
- * The Kanban column comes from the task's category; tasks without one are unassigned and shown in the sidebar.
- * A category without a column gets a new one.
- * Tasks without dates are shown today. The dates are saved to the note only when the user drags the task.
- */
-export function createProjectBoard(
-  app: App,
-  { name, items, columns: projectColumns = DEFAULT_COLUMNS, kanbanOrder }: ProjectContents
-): ProjectBoard {
+  name: string,
+  items: readonly ProjectItem[],
+  columns: ITaskCategory[]
+): BoardModel {
   const tasks = items.map((item) => (item.type === 'group' ? toSummaryTask(item) : toTask(item)))
+  return { name, columns, tasks, dependencies: resolveDependencies(app, items), ...computeTimelineRange(tasks) }
+}
 
-  // Summary tasks have no Kanban card, so they don't need a column.
-  const usedColumnIds = tasks.filter((task) => task.type !== 'summary').map((task) => String(task.columnId))
-  const columns = addMissingColumns(projectColumns, usedColumnIds)
-
-  const model: BoardModel = {
-    name,
-    columns: toBoardColumns(columns),
-    tasks,
-    dependencies: resolveDependencies(app, items),
-    kanbanOrder,
-    ...computeTimelineRange(tasks),
-  }
-  return { model, columns }
+/** Summary tasks have no Kanban card, so their categories don't count. */
+export function getCategories(items: readonly ProjectItem[]): string[] {
+  return items.flatMap((item) =>
+    item.type === 'note' && item.meta.type !== 'summary' ? (item.meta.category ?? []) : []
+  )
 }
 
 function toSummaryTask({ id, name, parentId }: ProjectGroup): BoardTaskInput {
@@ -217,23 +132,4 @@ function toDateOrNull(value: Date | number | string | undefined): Date | null {
 
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
-}
-
-function resolveFolder(vault: Vault, path: string): TFolder {
-  const folder = path === '' || path === '/' ? vault.getRoot() : vault.getAbstractFileByPath(path)
-  if (folder instanceof TFolder) {
-    return folder
-  }
-  throw new Error(`Folder not found: ${path}`)
-}
-
-/**
- * Resolves the project folder a `.project` marker file points at.
- * Defaults to the folder containing the marker file.
- */
-export function resolveProjectFolder(file: TFile, meta: GanttFileMeta): string {
-  if (meta.folder !== undefined) {
-    return meta.folder.replace(/^\/+|\/+$/g, '')
-  }
-  return file.parent?.path ?? ''
 }

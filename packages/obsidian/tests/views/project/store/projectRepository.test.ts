@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'vitest'
 
-import { ProjectRepository } from '../../src/store/projectRepository.ts'
-import { createVault, withFrontmatter } from '../mocks/vault.ts'
+import { ProjectRepository } from '../../../../src/views/project/store/projectRepository.ts'
+import { createVault, withFrontmatter } from '../../../mocks/vault.ts'
 
 describe('ProjectRepository', () => {
   it('saves task order and keeps the other fields', async () => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { TFile, TFolder } from 'obsidian'
 import { describe, it } from 'vitest'
 
-import { isSameSnapshot, takeProjectSnapshot } from '../src/projectSnapshot.ts'
+import { isSameSnapshot, takeProjectSnapshot } from '../../../src/views/project/projectSnapshot.ts'
 
 const PROJECT_FILE = createFile('Work/Plan.project', 1)
 
@@ -25,7 +25,8 @@ function createVault(...workChildren: TAbstractFile[]): Vault {
   } as unknown as Vault
 }
 
-const takeSnapshot = (...children: TAbstractFile[]) => takeProjectSnapshot(createVault(...children), PROJECT_FILE, 'Work')
+const takeSnapshot = (...children: TAbstractFile[]) =>
+  takeProjectSnapshot(createVault(...children), PROJECT_FILE, 'Work')
 
 describe('project snapshot', () => {
   const a = createFile('Work/a.md', 1)

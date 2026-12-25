@@ -1,18 +1,18 @@
 import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
-import type { BasesAllOptions, BasesPropertyId, QueryController } from 'obsidian'
+import type { QueryController } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
 import { Board } from '@arktikum/arktikum-core/board'
 import { BasesView, debounce, Notice, parsePropertyId } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
-import type ArktikumPlugin from './main'
+import type ArktikumPlugin from '../../main'
 
+import { DEFAULT_TASK_PROPERTIES, type TaskProperties } from '../../models/task.ts'
+import { TaskRepository } from '../../store/taskRepository.ts'
 import { buildBasesModel, hasSameTasks } from './basesModel.ts'
-import { DEFAULT_TASK_PROPERTIES, type TaskProperties } from './persistence/task.ts'
-import { TaskRepository } from './store/taskRepository.ts'
 
 export const GANTT_BASES_VIEW_TYPE = 'arktikum-gantt'
 
@@ -159,16 +159,4 @@ export class GanttBasesView extends BasesView {
       />
     )
   }
-}
-
-/** Only note properties can be chosen, because the chart also writes to them. */
-export function getGanttBasesOptions(): BasesAllOptions[] {
-  const createOption = (key: keyof TaskProperties, displayName: string): BasesAllOptions => ({
-    type: 'property',
-    key,
-    displayName,
-    default: `note.${DEFAULT_TASK_PROPERTIES[key]}`,
-    filter: (propertyId: BasesPropertyId) => parsePropertyId(propertyId).type === 'note',
-  })
-  return [createOption('start', 'Start date'), createOption('end', 'End date'), createOption('depends', 'Dependencies')]
 }

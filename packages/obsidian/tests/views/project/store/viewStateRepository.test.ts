@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { TFile } from 'obsidian'
 import { describe, it } from 'vitest'
 
-import { ViewStateRepository } from '../../src/store/viewStateRepository.ts'
+import { ViewStateRepository } from '../../../../src/views/project/store/viewStateRepository.ts'
 
 function createApp(): App {
   const storage = new Map<string, string>()
   return {
-    loadLocalStorage: (key: string) => (JSON.parse(storage.get(key) ?? 'null') as unknown),
+    loadLocalStorage: (key: string) => JSON.parse(storage.get(key) ?? 'null') as unknown,
     saveLocalStorage: (key: string, data: unknown) => storage.set(key, JSON.stringify(data)),
   } as unknown as App
 }

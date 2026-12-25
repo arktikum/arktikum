@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { TFile } from 'obsidian'
 import { describe, it } from 'vitest'
 
-import { buildBasesModel, hasSameTasks } from '../src/basesModel.ts'
-import { DEFAULT_TASK_PROPERTIES } from '../src/persistence/task.ts'
+import { DEFAULT_TASK_PROPERTIES } from '../../../src/models/task.ts'
+import { buildBasesModel, hasSameTasks } from '../../../src/views/bases/basesModel.ts'
 
 const DATES = { start: '2027-01-11', end: '2027-01-13' }
 

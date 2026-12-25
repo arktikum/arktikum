@@ -3,19 +3,9 @@ import { DependencyType } from '@arktikum/gantt-core'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { App, TFile } from 'obsidian'
 
+import { DEFAULT_TASK_PROPERTIES, type TaskMetaPatch, type TaskProperties } from '../models/task.ts'
 import { parseFrontmatter, updateFrontmatterFromState } from './parse/frontmatter.ts'
 import { asId, asNumber, asString, asStringArray } from './parse/primitives.ts'
-
-export type TaskMetaPatch = Partial<TaskMeta>
-
-/** Names of the note properties. */
-export interface TaskProperties {
-  start: string
-  end: string
-  depends: string
-}
-
-export const DEFAULT_TASK_PROPERTIES: TaskProperties = { start: 'start', end: 'end', depends: 'depends' }
 
 export async function updateTaskMeta(
   app: App,

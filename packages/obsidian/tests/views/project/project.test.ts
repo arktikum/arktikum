@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import { TFile, TFolder } from 'obsidian'
 import { afterEach, beforeEach, describe, it, vi } from 'vitest'
 
-import { DEFAULT_COLUMNS } from '../src/kanbanColumns.ts'
-import { buildBoardModel } from '../src/model.ts'
-import { withFrontmatter } from './mocks/vault.ts'
+import { DEFAULT_COLUMNS } from '../../../src/domain/kanbanColumns.ts'
+import { buildBoardModel } from '../../../src/views/project/project.ts'
+import { withFrontmatter } from '../../mocks/vault.ts'
 
 function createFile(path: string): TFile {
   const name = path.split('/').pop() ?? path

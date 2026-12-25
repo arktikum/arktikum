@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'vitest'
 
-import { addMissingColumns, COLUMN_COLORS } from '../src/kanbanColumns.ts'
+import { addMissingColumns, COLUMN_COLORS } from '../../src/domain/kanbanColumns.ts'
 
 describe('addMissingColumns', () => {
   it('gives every new column its own color until the palette runs out', () => {

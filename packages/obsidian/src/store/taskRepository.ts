@@ -4,14 +4,9 @@ import type { CategoryId } from '@arktikum/kanban-core'
 import { TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
 import { App, Notice, TAbstractFile, TFile } from 'obsidian'
 
-import {
-  DEFAULT_TASK_PROPERTIES,
-  parseTaskCategory,
-  parseTaskMeta,
-  type TaskMetaPatch,
-  updateTaskMeta,
-} from '../persistence/task.ts'
-import { findLinkedFile, getReferenceName } from '../taskReference.ts'
+import { findLinkedFile, getReferenceName } from '../domain/taskReference.ts'
+import { DEFAULT_TASK_PROPERTIES, type TaskMetaPatch } from '../models/task.ts'
+import { parseTaskCategory, parseTaskMeta, updateTaskMeta } from '../persistence/task.ts'
 
 export interface ITaskRepository {
   setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void>

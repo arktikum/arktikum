@@ -3,9 +3,9 @@ import { TimeScaleUnit } from '@arktikum/gantt-core'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { App, parseYaml, stringifyYaml, TFile } from 'obsidian'
 
-import { createColumn } from '../kanbanColumns.ts'
-import { extractFrontmatter, updateFrontmatterFromState } from './parse/frontmatter.ts'
-import { asId, asRecord, asString, asStringArray } from './parse/primitives.ts'
+import { createColumn } from '../../../domain/kanbanColumns.ts'
+import { extractFrontmatter, updateFrontmatterFromState } from '../../../persistence/parse/frontmatter.ts'
+import { asId, asRecord, asString, asStringArray } from '../../../persistence/parse/primitives.ts'
 
 export async function updateGanttFileMeta(
   app: App,

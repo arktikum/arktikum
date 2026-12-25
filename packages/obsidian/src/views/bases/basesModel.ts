@@ -4,9 +4,13 @@ import type { App, BasesEntryGroup, TFile } from 'obsidian'
 
 import { parseDate } from '@arktikum/arktikum-core'
 
-import { createProjectBoard, type ProjectItem } from './model.ts'
-import { parseTaskMetaFromRecord, type TaskProperties } from './persistence/task.ts'
-import { deepEqual } from './utils/deepEqual.ts'
+import type { ProjectItem } from '../../models/projectItem.ts'
+import type { TaskProperties } from '../../models/task.ts'
+
+import { createBoardModel, getCategories } from '../../domain/createBoardModel.ts'
+import { addMissingColumns, DEFAULT_COLUMNS, toBoardColumns } from '../../domain/kanbanColumns.ts'
+import { parseTaskMetaFromRecord } from '../../persistence/task.ts'
+import { deepEqual } from '../../utils/deepEqual.ts'
 
 /**
  * Builds the board model for the results of a base. Every group becomes a summary task.
@@ -32,7 +36,8 @@ export function buildBasesModel(
     }
     return [{ type: 'group', id: parentId, name: groupName, parentId: null }, ...notes]
   })
-  return createProjectBoard(app, { name, items }).model
+  const columns = addMissingColumns(DEFAULT_COLUMNS, getCategories(items))
+  return createBoardModel(app, name, items, toBoardColumns(columns))
 }
 
 export function hasSameTasks(a: BoardModel, b: BoardModel): boolean {

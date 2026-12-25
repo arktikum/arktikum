@@ -1,9 +1,7 @@
-import type { BoardViewState } from '@arktikum/arktikum-core/board'
+import type { SavedViewState } from '../models/viewState.ts'
 
-import { asBoolean, asRecord } from './parse/primitives.ts'
+import { asBoolean, asRecord } from '../../../persistence/parse/primitives.ts'
 import { parseTimeScaleUnit, parseZoom } from './project.ts'
-
-export type SavedViewState = Partial<BoardViewState>
 
 export function parseViewState(value: unknown): SavedViewState {
   const record = asRecord(value) ?? {}

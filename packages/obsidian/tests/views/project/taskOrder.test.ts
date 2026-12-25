@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'vitest'
 
-import { sortByTaskOrder, toTaskOrder, toVaultPaths } from '../src/taskOrder.ts'
+import { sortByTaskOrder, toTaskOrder, toVaultPaths } from '../../../src/views/project/taskOrder.ts'
 
 describe('toTaskOrder', () => {
   it('makes paths relative to the project folder', () => {

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'vitest'
 
-import { DEFAULT_COLUMNS } from '../../src/kanbanColumns.ts'
-import { parseGanttFileMeta, stringifyGanttFileMeta } from '../../src/persistence/project.ts'
-import { withFrontmatter } from '../mocks/vault.ts'
+import { DEFAULT_COLUMNS } from '../../../../src/domain/kanbanColumns.ts'
+import { parseGanttFileMeta, stringifyGanttFileMeta } from '../../../../src/views/project/persistence/project.ts'
+import { withFrontmatter } from '../../../mocks/vault.ts'
 
 describe('parseGanttFileMeta', () => {
   it('reads what a new project file contains', () => {
