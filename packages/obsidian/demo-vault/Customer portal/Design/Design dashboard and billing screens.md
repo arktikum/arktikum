@@ -3,6 +3,9 @@ start: 2026-12-11
 end: 2026-12-18
 progress: 100
 category: done
+tags:
+  - design
+  - payments
 depends:
   - Create wireframes
 ---

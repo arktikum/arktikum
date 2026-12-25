@@ -3,6 +3,8 @@ start: 2026-12-31
 end: 2027-01-07
 progress: 0
 category: todo
+tags:
+  - payments
 depends:
   - Build dashboard with usage charts
 ---

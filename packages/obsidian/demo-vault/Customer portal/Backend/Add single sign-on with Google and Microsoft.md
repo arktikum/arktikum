@@ -3,6 +3,8 @@ start: 2026-12-11
 end: 2026-12-19
 progress: 100
 category: done
+tags:
+  - security
 depends:
   - Design database schema
 ---
