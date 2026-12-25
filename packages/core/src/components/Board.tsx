@@ -400,6 +400,7 @@ export function Board({
             onDependenciesRemoved={handleDependenciesRemoved}
             onTaskFinishedChange={handleTaskFinishedChange}
             onTaskProgressChange={handleTaskProgressChange}
+            onTaskNavigation={onTaskNavigation}
             criticalPathEnabled={criticalPathEnabled}
             taskListCollapsed={sidebarCollapsed}
             taskListWidth={sidebarWidth}

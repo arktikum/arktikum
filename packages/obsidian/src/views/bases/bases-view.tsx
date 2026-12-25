@@ -12,6 +12,7 @@ import type ArktikumPlugin from '../../main'
 
 import { DEFAULT_TASK_PROPERTIES, type TaskProperties } from '../../models/task.ts'
 import { TaskRepository } from '../../store/taskRepository.ts'
+import { openTask } from '../../utils/openTask.ts'
 import { buildBasesModel, hasSameTasks } from './basesModel.ts'
 
 export const GANTT_BASES_VIEW_TYPE = 'arktikum-gantt'
@@ -116,6 +117,8 @@ export class GanttBasesView extends BasesView {
     this.notifyOnError(this.taskRepository.setCategory(taskId, columnId), 'category')
   }
 
+  private readonly handleTaskNavigation = (taskId: TaskId): void => openTask(this.plugin.app, taskId)
+
   private readonly handleModelChange = (model: BoardModel): void => {
     this.shownModel = model
     // The notes don't have this change yet. Saving it calls `onDataUpdated` again.
@@ -156,6 +159,7 @@ export class GanttBasesView extends BasesView {
         onDependenciesRemoved={this.handleDependenciesRemoved}
         onTaskColumnChanged={this.handleTaskColumnChanged}
         onTaskMoved={this.handleTaskMoved}
+        onTaskNavigation={this.handleTaskNavigation}
       />
     )
   }

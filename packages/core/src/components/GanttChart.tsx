@@ -47,6 +47,7 @@ export interface GanttChartProps {
   onTaskFinishedChange?: (taskId: TaskId, finished: boolean) => void
   /** Called on every step while the slider is dragged. */
   onTaskProgressChange?: TaskProgressHandler
+  onTaskNavigation?: (taskId: TaskId) => void
   onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskMoved?: TaskMoveHandler
@@ -67,6 +68,7 @@ export function GanttChart({
   onTaskDragEnd,
   onTaskFinishedChange,
   onTaskProgressChange,
+  onTaskNavigation,
   onConnectionCreated,
   onDependenciesRemoved,
   onTaskMoved,
@@ -277,6 +279,7 @@ export function GanttChart({
               variant={'island'}
               width={listWidth}
               onWidthChange={onTaskListWidthChange}
+              onNavigate={onTaskNavigation}
               emptyPlaceholder={<NoTasksPlaceholder />}
             />
           )}

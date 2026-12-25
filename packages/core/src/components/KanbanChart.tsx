@@ -107,6 +107,7 @@ export function KanbanChart({
             width={listWidth}
             variant={'island'}
             onWidthChange={onSidebarWidthChange}
+            onTaskNavigation={onTaskNavigation}
             emptyPlaceholder={
               hasTasks ? (
                 <EmptyPlaceholder title="No unassigned tasks">Tasks without a column appear here.</EmptyPlaceholder>

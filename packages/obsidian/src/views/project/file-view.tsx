@@ -16,6 +16,7 @@ import { confirm } from '../../components/confirmModal.ts'
 import { DEFAULT_COLUMNS } from '../../domain/kanbanColumns.ts'
 import { ARKTIKUM_ICON_ID } from '../../icons.ts'
 import { TaskRepository } from '../../store/taskRepository.ts'
+import { openTask } from '../../utils/openTask.ts'
 import { parseGanttFileMeta } from './persistence/project.ts'
 import { buildBoardModel, resolveProjectFolder } from './project'
 import { isSameSnapshot, type ProjectSnapshot, takeProjectSnapshot } from './projectSnapshot.ts'
@@ -185,22 +186,7 @@ export class GanttFileView extends FileView {
     return true
   }
 
-  private readonly handleTaskNavigation = (taskId: TaskId): void => {
-    const { vault, workspace } = this.plugin.app
-    const file = vault.getAbstractFileByPath(String(taskId))
-    if (!(file instanceof TFile)) {
-      new Notice('Arktikum: task file not found')
-      return
-    }
-
-    workspace
-      .getLeaf(false)
-      .openFile(file)
-      .catch((error: unknown) => {
-        const reason = error instanceof Error ? error.message : String(error)
-        new Notice(`Arktikum: failed to open task — ${reason}`)
-      })
-  }
+  private readonly handleTaskNavigation = (taskId: TaskId): void => openTask(this.plugin.app, taskId)
 
   private notifyOnError(save: Promise<void>, what: string): void {
     const handledSave = save.catch((error: unknown) => {
