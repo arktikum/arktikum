@@ -1,11 +1,11 @@
-import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
+import type { BoardHistory, BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 import type { QueryController } from 'obsidian'
 import type { Root } from 'react-dom/client'
 
-import { Board } from '@arktikum/arktikum-core/board'
-import { BasesView, debounce, Notice, parsePropertyId } from 'obsidian'
+import { Board, createBoardHistory } from '@arktikum/arktikum-core/board'
+import { BasesView, debounce, FileView, Notice, parsePropertyId } from 'obsidian'
 import { createRoot } from 'react-dom/client'
 
 import type ArktikumPlugin from '../../main'
@@ -27,6 +27,7 @@ export class GanttBasesView extends BasesView {
 
   private readonly root: Root
   private taskRepository: TaskRepository
+  private history: BoardHistory | null = null
   private viewState: Partial<BoardViewState> = {}
   private shownModel: BoardModel | null = null
   private boardKey = 0
@@ -34,7 +35,7 @@ export class GanttBasesView extends BasesView {
 
   constructor(
     controller: QueryController,
-    containerEl: HTMLElement,
+    private readonly containerEl: HTMLElement,
     private readonly plugin: ArktikumPlugin
   ) {
     super(controller)
@@ -68,6 +69,15 @@ export class GanttBasesView extends BasesView {
       this.boardKey += 1
       this.render(model)
     }
+  }
+
+  /** A base embedded in a note has its own history, because a note can have several of them. */
+  private getHistory(): BoardHistory {
+    const { historyRepository, app } = this.plugin
+    const leaf = app.workspace.getLeavesOfType('bases').find(({ view }) => view.containerEl.contains(this.containerEl))
+    return leaf?.view instanceof FileView && leaf.view.file
+      ? historyRepository.getHistory(leaf, leaf.view.file)
+      : createBoardHistory()
   }
 
   private getProperties(): TaskProperties {
@@ -147,6 +157,7 @@ export class GanttBasesView extends BasesView {
       return
     }
 
+    this.history ??= this.getHistory()
     this.root.render(
       <Board
         key={this.boardKey}
@@ -154,6 +165,7 @@ export class GanttBasesView extends BasesView {
         model={model}
         settings={this.plugin.settings}
         initialState={this.viewState}
+        history={this.history}
         onStateChange={this.handleStateChange}
         onModelChange={this.handleModelChange}
         onTaskDatesChange={this.handleTaskDatesChangeDelayed}

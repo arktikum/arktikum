@@ -279,6 +279,7 @@ export class GanttFileView extends FileView {
         onTaskNavigation={this.handleTaskNavigation}
         onColumnRemove={this.handleColumnRemove}
         initialState={this.viewState}
+        history={this.file ? this.plugin.historyRepository.getHistory(this.leaf, this.file) : undefined}
         onStateChange={this.handleStateChange}
       />
     )

@@ -1,9 +1,11 @@
 import type {
   CategoryId,
   DependencyType,
+  GanttController,
   IDependency,
   IDependencyInput,
   IHistory,
+  IWritableHistory,
   ITaskInput,
   Task,
   TaskId,
@@ -11,7 +13,7 @@ import type {
 } from '@arktikum/gantt-core'
 import type { CSSProperties, MutableRefObject } from 'react'
 
-import { bindHistory, createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
+import { bindToHistory, createGantt, DependencyGraph, TaskStore } from '@arktikum/gantt-core'
 import { Gantt } from '@arktikum/gantt-react'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { useEffect, useMemo, useRef } from 'react'
@@ -28,11 +30,8 @@ import { NoTasksPlaceholder } from './NoTasksPlaceholder.tsx'
 const SCROLL_PADDING_DAYS = 3
 
 export interface GanttChartHandle {
-  getUnit(): TimeScaleUnit
   getZoom(): number
-  scrollToToday(): void
   setTaskCategory(taskId: TaskId, categoryId: CategoryId): void
-  setUnit(unit: TimeScaleUnit): void
   setZoom(zoom: number): void
 }
 
@@ -45,8 +44,10 @@ export interface GanttChartProps {
   model: ProjectModel
   settings: GanttSettings
   onReady?: (handle: GanttChartHandle | null) => void
+  /** Records the changes. */
+  history: IWritableHistory<GanttController>
   /** Lets the parent undo and redo the changes made in the chart. */
-  historyRef?: MutableRefObject<IHistory | null>
+  historyRef: MutableRefObject<IHistory | null>
   /** Called on every step while a task is dragged. */
   onTaskDatesChange?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
@@ -71,6 +72,7 @@ export function GanttChart({
   model,
   settings,
   onReady,
+  history,
   historyRef,
   onTaskDatesChange,
   onTaskColumnChanged,
@@ -162,17 +164,13 @@ export function GanttChart({
   }, [controller, criticalPathEnabled])
 
   useEffect(() => {
-    if (!historyRef) {
-      return
-    }
-
-    const history = bindHistory(controller)
-    historyRef.current = history
+    const boundHistory = bindToHistory(controller, history)
+    historyRef.current = boundHistory
     return () => {
-      history.dispose()
+      boundHistory.dispose()
       historyRef.current = null
     }
-  }, [controller, historyRef])
+  }, [controller, history, historyRef])
 
   useEffect(
     () =>
@@ -218,11 +216,8 @@ export function GanttChart({
   useEffect(() => {
     onReady?.({
       setZoom: (nextZoom) => controller.setZoom(nextZoom),
-      setUnit: (nextUnit) => controller.setTimeScaleUnit(nextUnit),
       setTaskCategory: (taskId, categoryId) => controller.updateTask(taskId, { categoryId }),
       getZoom: () => controller.getTimelineConfig().pixelsPerUnit,
-      getUnit: () => controller.getTimelineConfig().unit,
-      scrollToToday: () => controller.scrollToToday(),
     })
 
     return () => onReady?.(null)

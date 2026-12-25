@@ -1,9 +1,9 @@
 import type { TaskId } from '@arktikum/gantt-core'
-import type { CategoryId, IHistory, ITaskCategory, KanbanController } from '@arktikum/kanban-core'
+import type { CategoryId, IHistory, ITaskCategory, IWritableHistory, KanbanController } from '@arktikum/kanban-core'
 import type { MutableRefObject } from 'react'
 
 import { EmptyPlaceholder } from '@arktikum/components-react'
-import { bindHistory, createKanban, UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
+import { bindToHistory, createKanban, UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 import { Kanban } from '@arktikum/kanban-react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
@@ -19,8 +19,10 @@ export interface KanbanChartProps {
   model: BoardModel
   settings: GanttSettings
   gap?: number
+  /** Records the changes. */
+  history: IWritableHistory<KanbanController>
   /** Lets the parent undo and redo the changes made on the board. */
-  historyRef?: MutableRefObject<IHistory | null>
+  historyRef: MutableRefObject<IHistory | null>
   sidebarCollapsed?: boolean
   sidebarWidth?: number
   onSidebarWidthChange?: (width: number) => void
@@ -35,6 +37,7 @@ export function KanbanChart({
   model,
   settings,
   gap,
+  history,
   historyRef,
   sidebarCollapsed = false,
   sidebarWidth,
@@ -58,17 +61,13 @@ export function KanbanChart({
   }, [model])
 
   useEffect(() => {
-    if (!historyRef) {
-      return
-    }
-
-    const history = bindHistory(controller)
-    historyRef.current = history
+    const boundHistory = bindToHistory(controller, history)
+    historyRef.current = boundHistory
     return () => {
-      history.dispose()
+      boundHistory.dispose()
       historyRef.current = null
     }
-  }, [controller, historyRef])
+  }, [controller, history, historyRef])
 
   const onTaskColumnChangedRef = useRef(onTaskColumnChanged)
 

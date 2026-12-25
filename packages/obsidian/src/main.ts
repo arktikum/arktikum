@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from '@arktikum/arktikum-core'
 import { Plugin } from 'obsidian'
 
 import { GanttSettingTab } from './settings-tab'
+import { HistoryRepository } from './store/historyRepository.ts'
 import * as basesContribution from './views/bases/bases.contribution.ts'
 import * as projectContribution from './views/project/project.contribution.ts'
 import { ViewStateRepository } from './views/project/store/viewStateRepository.ts'
@@ -16,6 +17,7 @@ import './styles.css'
 
 export default class ArktikumPlugin extends Plugin {
   settings: GanttSettings = DEFAULT_SETTINGS
+  readonly historyRepository = new HistoryRepository()
   readonly viewStateRepository = new ViewStateRepository(this.app)
 
   async onload(): Promise<void> {

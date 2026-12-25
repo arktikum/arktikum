@@ -17,8 +17,9 @@ import {
   Switcher,
   SwitcherItem,
 } from '@arktikum/components-react'
-import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import type { BoardHistory } from '../history.ts'
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
 import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
@@ -27,9 +28,10 @@ import type { BoardModel, BoardTaskInput } from '../types/board.ts'
 import type { GanttChartHandle } from './GanttChart.tsx'
 import type { ColumnRemoveHandler } from './KanbanChart.tsx'
 
+import { createBoardHistory } from '../history.ts'
+import { handleHistoryKeys } from '../historyKeys.ts'
 import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../settings.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
-import { useHistoryKeys } from '../useHistoryKeys.ts'
 import { GanttChart } from './GanttChart.tsx'
 import { KanbanChart } from './KanbanChart.tsx'
 
@@ -60,6 +62,8 @@ export interface BoardProps {
   settings?: GanttSettings
   theme?: BoardTheme
   initialState?: Partial<BoardViewState>
+  /** Pass the same one to a new board to keep undo working. */
+  history?: BoardHistory
   branded?: boolean
   /** Shows only the Gantt chart, without a way to switch to Kanban. */
   ganttOnly?: boolean
@@ -84,6 +88,7 @@ export function Board({
   settings = DEFAULT_SETTINGS,
   theme = 'light',
   initialState,
+  history: initialHistory,
   branded,
   ganttOnly,
   onThemeChange,
@@ -111,8 +116,17 @@ export function Board({
   const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, unit, zoom } = state
   const selectedUnit = unit ?? settings.defaultUnit
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
+  const [history] = useState(() => initialHistory ?? createBoardHistory())
   const historyRef = useRef<IHistory | null>(null)
-  const handleKeyDown = useHistoryKeys(historyRef)
+  const boardRef = useRef<HTMLDivElement>(null)
+
+  // Makes the undo keys work at once, without a click on the board.
+  useEffect(() => {
+    const board = boardRef.current
+    if (board && board.ownerDocument.activeElement === board.ownerDocument.body) {
+      board.focus({ preventScroll: true })
+    }
+  }, [])
 
   const updateState = useCallback(
     (changes: Partial<BoardViewState>) => {
@@ -280,9 +294,10 @@ export function Board({
 
   return (
     <div
+      ref={boardRef}
       className="arktikum-board"
       tabIndex={-1}
-      onKeyDown={handleKeyDown}
+      onKeyDown={(event) => handleHistoryKeys(event, historyRef.current)}
       // A dropped card is rendered again in its new place and loses the focus.
       onDrop={(event) => event.currentTarget.focus()}
     >
@@ -382,6 +397,7 @@ export function Board({
             model={currentModel}
             settings={settings}
             gap={GAP}
+            history={history.kanban}
             historyRef={historyRef}
             sidebarCollapsed={sidebarCollapsed}
             sidebarWidth={sidebarWidth}
@@ -396,6 +412,7 @@ export function Board({
             model={ganttModel}
             settings={settings}
             gap={GAP}
+            history={history.gantt}
             historyRef={historyRef}
             unit={unit}
             zoom={zoom}
