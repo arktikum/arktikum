@@ -61,7 +61,7 @@ export interface GanttChartProps {
   onTaskMoved?: TaskMoveHandler
   unit?: TimeScaleUnit
   zoom?: number
-  /** Dragged tasks snap to days, or to hours when it's off. */
+  /** Dragged tasks snap to days, or to hours when it's off or the scale is in hours. */
   snapToDays?: boolean
   onScaleChange?: (scale: GanttChartScale) => void
   gap?: number
@@ -95,7 +95,7 @@ export function GanttChart({
   taskListWidth,
   onTaskListWidthChange,
 }: GanttChartProps) {
-  const snapTo = snapToDays ? 'day' : 'hour'
+  const snapTo = snapToDays && (unit ?? settings.defaultUnit) !== 'hour' ? 'day' : 'hour'
 
   const { controller, taskStore } = useMemo(() => {
     const taskStore = new TaskStore()
