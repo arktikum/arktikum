@@ -2,15 +2,13 @@ import { addTime } from '@arktikum/arktikum-core'
 
 const MS_PER_DAY = 86_400_000
 
-/**
- * Formats a dragged date for a note. Dragging doesn't snap to days, so this returns the nearest one. The time of the
- * date saved before stays the same.
- */
-export function toDateText(date: Date, savedText = ''): string {
-  const time = /^\d{4}-\d{2}-\d{2}([T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)$/i.exec(savedText)?.[1] ?? ''
-  const timeOfDay = time === '' ? 0 : Date.parse(`1970-01-01T${time.slice(1)}Z`)
-  const day = Math.round((date.getTime() - timeOfDay) / MS_PER_DAY)
-  return `${new Date(day * MS_PER_DAY).toISOString().slice(0, 10)}${time}`
+/** Formats a date for a note. Midnight is written as a day without a time. */
+export function toDateText(date: Date): string {
+  const [day = '', time = ''] = date.toISOString().split('T')
+  if (date.getTime() % MS_PER_DAY === 0) {
+    return day
+  }
+  return `${day}T${time.slice(0, date.getUTCSeconds() === 0 ? 5 : 8)}`
 }
 
 /** Moves a date by whole days. A date with a time is an exact moment, so it stays the same. */

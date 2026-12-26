@@ -1,7 +1,7 @@
 import type { DependencyType, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
-import { addTime, parseDate, TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
+import { TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
 import { App, Notice, TAbstractFile, TFile } from 'obsidian'
 
 import { findLinkedFile, getReferenceName } from '../domain/taskReference.ts'
@@ -29,8 +29,8 @@ export class TaskRepository implements ITaskRepository {
       const isMilestone =
         meta.type === 'milestone' || (meta.type !== 'task' && meta.start !== undefined && meta.end === undefined)
 
-      const newStart = toDateText(startDate, meta.start)
-      const newEnd = isMilestone ? undefined : toEndText(startDate, endDate, meta)
+      const newStart = toDateText(startDate)
+      const newEnd = isMilestone ? undefined : toDateText(endDate)
 
       if (meta.start === newStart && (isMilestone ? meta.end === undefined : meta.end === newEnd)) {
         return null
@@ -117,13 +117,6 @@ export class TaskRepository implements ITaskRepository {
     const { name } = parseTaskMeta(await this._app.vault.read(task), task.basename)
     return [name ?? task.basename, task.basename].map((item) => item.toLowerCase())
   }
-}
-
-/** A task that was made shorter than a day must not end before it starts. */
-function toEndText(startDate: Date, endDate: Date, meta: TaskMeta): string {
-  const end = toDateText(endDate, meta.end)
-  const isTooShort = endDate > startDate && parseDate(end) <= parseDate(toDateText(startDate, meta.start))
-  return isTooShort ? toDateText(addTime(parseDate(end), 1, 'd'), meta.end) : end
 }
 
 function resolveMarkdownFile(app: App, taskId: TaskId): TFile | null {

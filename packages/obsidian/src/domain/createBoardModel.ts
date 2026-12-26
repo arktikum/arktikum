@@ -58,7 +58,7 @@ function toTask({ file, meta, parentId }: ProjectNote): BoardTaskInput {
     case 'summary':
       return task
     case 'milestone':
-      return { ...task, startDate: start ?? getToday() }
+      return { ...task, startDate: start ?? parseDate('today') }
     case 'task':
       return { ...task, ...resolveTaskDates(start, end), progress: meta.progress ?? 0 }
   }
@@ -101,14 +101,8 @@ function getTaskName(file: TFile, meta: TaskMeta): string {
 }
 
 function resolveTaskDates(start: Date | undefined, end: Date | undefined): { startDate: Date; endDate: Date } {
-  const startDate = start ?? (end ? addTime(end, -1, 'd') : getToday())
+  const startDate = start ?? (end ? addTime(end, -1, 'd') : parseDate('today'))
   return { startDate, endDate: end ?? addTime(startDate, 1, 'd') }
-}
-
-/** The user's current day at midnight UTC, like the dates parsed from notes. */
-function getToday(): Date {
-  const now = new Date()
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
 function computeTimelineRange(tasks: readonly BoardTaskInput[]): { end?: Date; start?: Date } {

@@ -6,8 +6,8 @@ packages:
 catalog:
   '@arktikum/components-react': 0.0.7
   '@arktikum/components-site': 0.0.9
-  '@arktikum/gantt-core': 0.0.15
-  '@arktikum/gantt-react': 0.0.19
+  '@arktikum/gantt-core': 0.0.16
+  '@arktikum/gantt-react': 0.0.20
   '@arktikum/kanban-core': 0.0.7
   '@arktikum/kanban-react': 0.0.10
   '@types/node': 24.5.0

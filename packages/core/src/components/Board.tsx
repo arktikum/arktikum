@@ -34,6 +34,7 @@ import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../s
 import { applyTaskPositions } from '../taskMoves.ts'
 import { GanttChart } from './GanttChart.tsx'
 import { KanbanChart } from './KanbanChart.tsx'
+import { SnapToGridIcon } from './SnapToGridIcon.tsx'
 
 import './board.css'
 
@@ -45,6 +46,8 @@ export interface BoardViewState {
   sidebarCollapsed: boolean
   sidebarWidth: number
   criticalPathEnabled: boolean
+  /** Dragged tasks snap to days, or to hours when it's off. */
+  snapToDays: boolean
   unit?: TimeScaleUnit
   zoom?: number
 }
@@ -111,10 +114,11 @@ export function Board({
     sidebarCollapsed: initialState?.sidebarCollapsed ?? true,
     sidebarWidth: initialState?.sidebarWidth ?? settings.listWidth,
     criticalPathEnabled: initialState?.criticalPathEnabled ?? false,
+    snapToDays: initialState?.snapToDays ?? true,
     unit: initialState?.unit,
     zoom: initialState?.zoom,
   }))
-  const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, unit, zoom } = state
+  const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, snapToDays, unit, zoom } = state
   const selectedUnit = unit ?? settings.defaultUnit
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
   const [history] = useState(() => initialHistory ?? createBoardHistory())
@@ -269,6 +273,8 @@ export function Board({
     [criticalPathEnabled, updateState]
   )
 
+  const toggleSnapping = useCallback(() => updateState({ snapToDays: !snapToDays }), [snapToDays, updateState])
+
   const handleSidebarWidthChange = useCallback((width: number) => updateState({ sidebarWidth: width }), [updateState])
 
   const toggleTheme = useCallback(() => {
@@ -322,6 +328,13 @@ export function Board({
               title={criticalPathEnabled ? 'Hide critical path' : 'Show critical path'}
             >
               {criticalPathEnabled ? <CriticalPathIcon /> : <CriticalPathOutlineIcon />}
+            </IconButton>
+            <IconButton
+              checked={snapToDays}
+              onClick={toggleSnapping}
+              title={snapToDays ? 'Disable snap to days' : 'Enable snap to days'}
+            >
+              <SnapToGridIcon />
             </IconButton>
             <GroupButton aria-label="Zoom">
               <Button
@@ -417,6 +430,7 @@ export function Board({
             historyRef={historyRef}
             unit={unit}
             zoom={zoom}
+            snapToDays={snapToDays}
             onScaleChange={updateState}
             onReady={handleChartReady}
             onTaskDatesChange={handleTaskDatesChange}

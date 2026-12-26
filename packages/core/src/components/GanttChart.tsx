@@ -61,6 +61,8 @@ export interface GanttChartProps {
   onTaskMoved?: TaskMoveHandler
   unit?: TimeScaleUnit
   zoom?: number
+  /** Dragged tasks snap to days, or to hours when it's off. */
+  snapToDays?: boolean
   onScaleChange?: (scale: GanttChartScale) => void
   gap?: number
   criticalPathEnabled?: boolean
@@ -85,6 +87,7 @@ export function GanttChart({
   onTaskMoved,
   unit,
   zoom,
+  snapToDays = true,
   onScaleChange,
   gap,
   criticalPathEnabled = true,
@@ -92,6 +95,8 @@ export function GanttChart({
   taskListWidth,
   onTaskListWidthChange,
 }: GanttChartProps) {
+  const snapTo = snapToDays ? 'day' : 'hour'
+
   const { controller, taskStore } = useMemo(() => {
     const taskStore = new TaskStore()
     const dependencyGraph = new DependencyGraph()
@@ -106,6 +111,7 @@ export function GanttChart({
         endDate: end,
         unit: unit ?? settings.defaultUnit,
         pixelsPerUnit: zoom ?? settings.defaultZoom,
+        snapTo,
         workingDays: [1, 2, 3, 4, 5],
         holidays: [],
       },
@@ -123,7 +129,7 @@ export function GanttChart({
     controller.addTasks(model.tasks)
 
     return { controller, taskStore }
-    // The unit and zoom are only the initial ones here. Later changes are applied by the effect below.
+    // The unit, zoom and snapping are only the initial ones here. Later changes are applied by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new controller would lose the scroll and selection
   }, [model, settings])
 
@@ -135,6 +141,12 @@ export function GanttChart({
       controller.setTimelineConfig({ unit: nextUnit, pixelsPerUnit: nextZoom })
     }
   }, [controller, unit, zoom])
+
+  useEffect(() => {
+    if (controller.getTimelineConfig().snapTo !== snapTo) {
+      controller.setTimelineConfig({ snapTo })
+    }
+  }, [controller, snapTo])
 
   const callbacks = {
     onConnectionCreated,

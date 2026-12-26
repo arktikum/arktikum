@@ -65,28 +65,25 @@ describe('TaskRepository.setTaskDates after a drag', () => {
     return readContent()
   }
 
-  it('saves the nearest day', async () => {
-    const content = await drag(['start: 2026-12-01', 'end: 2026-12-03'], '2026-12-04T22:30Z', '2026-12-07T01:15Z')
+  it('saves days without a time', async () => {
+    const content = await drag(['start: 2026-12-01', 'end: 2026-12-03'], '2026-12-05', '2026-12-07')
 
     assert.equal(content, withFrontmatter('start: 2026-12-05', 'end: 2026-12-07'))
   })
 
-  it('keeps the time of a date', async () => {
-    const content = await drag(['start: 2026-12-01', 'end: 2026-12-03T17:00'], '2026-12-02T01:00Z', '2026-12-04T18:00Z')
+  it.each([true, false])('saves the exact time (the end date is the last day: %s)', async (endIsLastDay) => {
+    const lines = ['start: 2026-12-01', 'end: 2026-12-03']
+    const content = await drag(lines, '2026-12-04T22:00Z', '2026-12-07T01:00Z', endIsLastDay)
 
-    assert.equal(content, withFrontmatter('start: 2026-12-02', 'end: 2026-12-04T17:00'))
+    assert.equal(content, withFrontmatter('start: 2026-12-04T22:00', 'end: 2026-12-07T01:00'))
   })
 
-  it('saves at least one day when a task is made shorter', async () => {
-    const lines = ['start: 2026-12-01', 'end: 2026-12-03']
+  it('restores the days when a drag with a time is undone', async () => {
+    const lines = ['start: 2026-12-04T22:00', 'end: 2026-12-07T01:00']
 
     assert.equal(
-      await drag(lines, '2026-12-01', '2026-12-01T03:00Z'),
-      withFrontmatter('start: 2026-12-01', 'end: 2026-12-02')
-    )
-    assert.equal(
-      await drag(lines, '2026-12-01', '2026-12-01T03:00Z', true),
-      withFrontmatter('start: 2026-12-01', 'end: 2026-12-01')
+      await drag(lines, '2026-12-01', '2026-12-04', true),
+      withFrontmatter('start: 2026-12-01', 'end: 2026-12-03')
     )
   })
 

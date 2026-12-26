@@ -11,6 +11,7 @@ export function parseViewState(value: unknown): SavedViewState {
     sidebarCollapsed: asBoolean(record['sidebarCollapsed']),
     sidebarWidth: typeof sidebarWidth === 'number' && sidebarWidth > 0 ? sidebarWidth : undefined,
     criticalPathEnabled: asBoolean(record['criticalPathEnabled']),
+    snapToDays: asBoolean(record['snapToDays']),
     unit: parseTimeScaleUnit(record['unit']),
     zoom: parseZoom(record['zoom']),
   }
