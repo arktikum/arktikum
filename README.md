@@ -52,11 +52,11 @@ Your changes are saved in the notes, and you can edit them there too:
 ```yaml
 ---
 start: 2027-01-11
-end: 2027-01-16
+end: 2027-01-15
 ---
 ```
 
-The `end` date is the day after the last day of work, so the task above runs from January 11 to 15.
+The `end` date is the last day of work, so the task above runs from January 11 to 15.
 
 <details>
 <summary><b>All properties</b></summary>
@@ -71,11 +71,18 @@ The `end` date is the day after the last day of work, so the task above runs fro
 
 </details>
 
+### Use your own properties
+
+A Gantt view of a base can read any date properties. Choose them in the view options.
+
+- **Your end date is the day after the last day of work?** Turn off **End date is the last day**.
+- **You use [TaskNotes](https://github.com/callumalpass/tasknotes)?** Choose `scheduled`, `due` and `blockedBy`. Arrows are saved in the TaskNotes format, and your existing dependencies are kept.
+
 ### Plan with an agent
 
 Open your vault in your agent and try this:
 
-> Plan a website launch in the `Website` folder. Make one note per task with these properties: `start` and `end` as YYYY-MM-DD, where `end` is the day after the last day of work, `category: todo`, and `depends` as a list of note names.
+> Plan a website launch in the `Website` folder. Make one note per task with these properties: `start` and `end` as YYYY-MM-DD, where `end` is the last day of work, `category: todo`, and `depends` as a list of note names.
 
 ## Feedback
 

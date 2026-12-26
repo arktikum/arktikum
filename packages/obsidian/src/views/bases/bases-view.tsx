@@ -10,13 +10,14 @@ import { createRoot } from 'react-dom/client'
 
 import type ArktikumPlugin from '../../main'
 
-import { DEFAULT_TASK_PROPERTIES, type TaskProperties } from '../../models/task.ts'
+import { DEFAULT_TASK_PROPERTIES, type TaskProperties, type TaskPropertyKey } from '../../models/task.ts'
 import { TaskRepository } from '../../store/taskRepository.ts'
 import { debounceByTask } from '../../utils/debounceByTask.ts'
 import { openTask } from '../../utils/openTask.ts'
 import { buildBasesModel, hasSameTasks } from './basesModel.ts'
 
 export const GANTT_BASES_VIEW_TYPE = 'arktikum-gantt'
+export const END_IS_LAST_DAY_OPTION = 'endIsLastDay'
 
 /** Long enough for the changes made on the board to reach the notes. */
 const REFRESH_DELAY = 1000
@@ -85,10 +86,11 @@ export class GanttBasesView extends BasesView {
       start: this.getPropertyName('start'),
       end: this.getPropertyName('end'),
       depends: this.getPropertyName('depends'),
+      endIsLastDay: this.config.get(END_IS_LAST_DAY_OPTION) !== false,
     }
   }
 
-  private getPropertyName(key: keyof TaskProperties): string {
+  private getPropertyName(key: TaskPropertyKey): string {
     const propertyId = this.config.getAsPropertyId(key)
     return propertyId ? parsePropertyId(propertyId).name : DEFAULT_TASK_PROPERTIES[key]
   }
@@ -115,9 +117,10 @@ export class GanttBasesView extends BasesView {
   private readonly handleConnectionCreated = (
     predecessorId: TaskId,
     successorId: TaskId,
-    type: DependencyType
+    type: DependencyType,
+    lag: number
   ): void => {
-    this.notifyOnError(this.taskRepository.setDependency(predecessorId, successorId, type), 'dependency')
+    this.notifyOnError(this.taskRepository.setDependency(predecessorId, successorId, type, lag), 'dependency')
   }
 
   private readonly handleDependenciesRemoved = (dependencies: readonly IDependency[]): void => {

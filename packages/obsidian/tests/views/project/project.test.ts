@@ -114,9 +114,10 @@ describe('buildBoardModel dates', () => {
 
   it.each([
     ['no dates', [], '2026-12-24', '2026-12-25'],
-    ['only an end', ['end: 2026-12-10'], '2026-12-09', '2026-12-10'],
+    ['only an end', ['end: 2026-12-10'], '2026-12-10', '2026-12-11'],
     ['only a start', ['type: task', 'start: 2026-12-10'], '2026-12-10', '2026-12-11'],
-    ['both dates', ['start: 2026-12-10', 'end: 2026-12-15'], '2026-12-10', '2026-12-15'],
+    ['both dates', ['start: 2026-12-10', 'end: 2026-12-15'], '2026-12-10', '2026-12-16'],
+    ['one day', ['start: 2026-12-10', 'end: 2026-12-10'], '2026-12-10', '2026-12-11'],
   ])('resolves the dates of a task with %s', async (_case, frontmatter, start, end) => {
     const app = createApp(createFolder('/', [createFile('a.md')]), [], { 'a.md': withFrontmatter(...frontmatter) })
 

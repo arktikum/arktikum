@@ -75,7 +75,8 @@ export interface BoardProps {
   onTaskDatesChange?: (taskId: TaskId, startDate: Date, endDate: Date) => void
   onTaskProgressChange?: TaskProgressHandler
   onTaskMoved?: TaskMoveHandler
-  onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
+  /** The lag is in days. */
+  onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType, lag: number) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskColumnChanged?: (taskId: TaskId, columnId: CategoryId) => void
   onKanbanOrderChanged?: (order: readonly TaskId[]) => void
@@ -169,10 +170,10 @@ export function Board({
   )
 
   const handleConnectionCreated = useCallback(
-    (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => {
+    (predecessorId: TaskId, successorId: TaskId, type: DependencyType, lag: number) => {
       const { dependencies = [] } = modelRef.current
-      updateModel({ dependencies: [...dependencies, { predecessorId, successorId, type }] })
-      onConnectionCreated?.(predecessorId, successorId, type)
+      updateModel({ dependencies: [...dependencies, { predecessorId, successorId, type, lag }] })
+      onConnectionCreated?.(predecessorId, successorId, type, lag)
     },
     [onConnectionCreated, updateModel]
   )

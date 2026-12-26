@@ -1,6 +1,6 @@
 ---
 start: 2026-12-18
-end: 2026-12-31
+end: 2026-12-30
 progress: 25
 category: in-progress
 ---

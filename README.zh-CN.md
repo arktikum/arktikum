@@ -52,11 +52,11 @@ AI 助手最擅长处理文本文件，而 Arktikum 项目正是一组文本文�
 ```yaml
 ---
 start: 2027-01-11
-end: 2027-01-16
+end: 2027-01-15
 ---
 ```
 
-`end` 是任务最后一天的次日，所以上面的任务从 1 月 11 日持续到 1 月 15 日。
+`end` 是任务的最后一天，所以上面的任务从 1 月 11 日持续到 1 月 15 日。
 
 <details>
 <summary><b>所有属性</b></summary>
@@ -71,11 +71,18 @@ end: 2027-01-16
 
 </details>
 
+### 使用你自己的属性
+
+Base 的甘特图视图可以读取任意日期属性，在视图选项中选择即可。
+
+- **你的结束日期是最后一天的次日？** 请关闭 **End date is the last day**（结束日期为最后一天）。
+- **你在用 [TaskNotes](https://github.com/callumalpass/tasknotes)？** 请选择 `scheduled`、`due` 和 `blockedBy`。依赖关系会以 TaskNotes 的格式保存，已有的依赖也会保留。
+
 ### 让 AI 帮你做计划
 
 用你的 AI 助手打开 Obsidian 仓库，试试这段提示词：
 
-> 在 `网站` 文件夹里规划一次网站上线。每个任务建一篇笔记，并设置以下属性：`start` 和 `end`，格式为 YYYY-MM-DD，其中 `end` 是任务最后一天的次日；`category: todo`；`depends`，值为所依赖笔记的名称列表。
+> 在 `网站` 文件夹里规划一次网站上线。每个任务建一篇笔记，并设置以下属性：`start` 和 `end`，格式为 YYYY-MM-DD，其中 `end` 是任务的最后一天；`category: todo`；`depends`，值为所依赖笔记的名称列表。
 
 ## 反馈
 

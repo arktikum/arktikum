@@ -23,7 +23,7 @@ import type { GanttSettings } from '../settings.ts'
 import type { TaskMoveHandler } from '../taskMoves.ts'
 import type { TaskProgressHandler } from '../taskProgress.ts'
 
-import { addTime } from '../date.ts'
+import { addTime, MS_PER_DAY } from '../date.ts'
 import { watchTaskMoves } from '../taskMoves.ts'
 import { NoTasksPlaceholder } from './NoTasksPlaceholder.tsx'
 
@@ -55,7 +55,8 @@ export interface GanttChartProps {
   /** Called on every step while the slider is dragged. */
   onTaskProgressChange?: TaskProgressHandler
   onTaskNavigation?: (taskId: TaskId) => void
-  onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType) => void
+  /** The lag is in days. */
+  onConnectionCreated?: (predecessorId: TaskId, successorId: TaskId, type: DependencyType, lag: number) => void
   onDependenciesRemoved?: (dependencies: readonly IDependency[]) => void
   onTaskMoved?: TaskMoveHandler
   unit?: TimeScaleUnit
@@ -193,8 +194,8 @@ export function GanttChart({
   useEffect(
     () =>
       controller.on('dependencies:added', ({ dependencies }) => {
-        for (const { predecessorId, successorId, type } of dependencies) {
-          callbacksRef.current.onConnectionCreated?.(predecessorId, successorId, type)
+        for (const { predecessorId, successorId, type, lag } of dependencies) {
+          callbacksRef.current.onConnectionCreated?.(predecessorId, successorId, type, lag / MS_PER_DAY)
         }
       }),
     [controller]

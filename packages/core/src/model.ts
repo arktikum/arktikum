@@ -9,6 +9,7 @@ export interface TaskDependency {
 export interface TaskMeta {
   name?: string
   start?: string
+  /** The day after the last day of the task, or an exact time. */
   end?: string
   progress?: number
   type?: 'task' | 'milestone' | 'summary'

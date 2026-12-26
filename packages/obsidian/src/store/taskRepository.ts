@@ -1,18 +1,20 @@
 import type { DependencyType, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
-import { TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
+import { addTime, parseDate, TaskDependency, TaskMeta } from '@arktikum/arktikum-core'
 import { App, Notice, TAbstractFile, TFile } from 'obsidian'
 
 import { findLinkedFile, getReferenceName } from '../domain/taskReference.ts'
 import { DEFAULT_TASK_PROPERTIES, type TaskMetaPatch } from '../models/task.ts'
+import { toDateText } from '../persistence/parse/dateText.ts'
 import { parseTaskCategory, parseTaskMeta, updateTaskMeta } from '../persistence/task.ts'
 
 export interface ITaskRepository {
   setTaskDates(taskId: TaskId, startDate: Date, endDate: Date): Promise<void>
   setProgress(taskId: TaskId, progress: number): Promise<void>
   setCategory(taskId: TaskId, categoryId: CategoryId): Promise<void>
-  setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void>
+  /** The lag is in days. */
+  setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType, lag?: number): Promise<void>
   removeDependency(predecessorId: TaskId, successorId: TaskId): Promise<void>
 }
 
@@ -27,8 +29,8 @@ export class TaskRepository implements ITaskRepository {
       const isMilestone =
         meta.type === 'milestone' || (meta.type !== 'task' && meta.start !== undefined && meta.end === undefined)
 
-      const newStart = toDateString(startDate)
-      const newEnd = isMilestone ? undefined : toDateString(endDate)
+      const newStart = toDateText(startDate, meta.start)
+      const newEnd = isMilestone ? undefined : toEndText(startDate, endDate, meta)
 
       if (meta.start === newStart && (isMilestone ? meta.end === undefined : meta.end === newEnd)) {
         return null
@@ -50,7 +52,7 @@ export class TaskRepository implements ITaskRepository {
     await this.updateTaskMetaById(taskId, () => ({ category: parseTaskCategory(categoryId) }))
   }
 
-  async setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType): Promise<void> {
+  async setDependency(predecessorId: TaskId, successorId: TaskId, type: DependencyType, lag = 0): Promise<void> {
     const successor = resolveMarkdownFile(this._app, successorId)
     if (!successor) {
       new Notice('Arktikum: dependencies can only be written to task files')
@@ -68,7 +70,7 @@ export class TaskRepository implements ITaskRepository {
       const depends = meta.depends ?? []
       const name = depends.find(isPredecessor)?.name ?? this.createReference(predecessor, successor.path)
       return {
-        depends: [{ name, type, lag: 0 }, ...depends.filter((item) => !isPredecessor(item))],
+        depends: [{ name, type, lag }, ...depends.filter((item) => !isPredecessor(item))],
       }
     })
   }
@@ -117,14 +119,14 @@ export class TaskRepository implements ITaskRepository {
   }
 }
 
+/** A task that was made shorter than a day must not end before it starts. */
+function toEndText(startDate: Date, endDate: Date, meta: TaskMeta): string {
+  const end = toDateText(endDate, meta.end)
+  const isTooShort = endDate > startDate && parseDate(end) <= parseDate(toDateText(startDate, meta.start))
+  return isTooShort ? toDateText(addTime(parseDate(end), 1, 'd'), meta.end) : end
+}
+
 function resolveMarkdownFile(app: App, taskId: TaskId): TFile | null {
   const file = app.vault.getAbstractFileByPath(String(taskId))
   return file instanceof TFile && file.extension === 'md' ? file : null
-}
-
-function toDateString(date: Date): string {
-  const year = date.getUTCFullYear()
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(date.getUTCDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }

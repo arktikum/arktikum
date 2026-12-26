@@ -18,7 +18,7 @@ describe('parseTaskMeta', () => {
 
     assert.equal(task.name, 'Design')
     assert.equal(task.start, '2026-01-05')
-    assert.equal(task.end, '2026-01-10')
+    assert.equal(task.end, '2026-01-11')
     assert.equal(task.progress, 50)
     assert.equal(task.type, 'task')
   })

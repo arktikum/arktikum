@@ -70,7 +70,7 @@ describe('buildBasesModel', () => {
       'Build.md': { from: '2027-01-13', due: '2027-01-15', blockedBy: ['[[Design]]'], depends: ['ignored'] },
     }
 
-    const model = build([notes], { start: 'from', end: 'due', depends: 'blockedBy' })
+    const model = build([notes], { start: 'from', end: 'due', depends: 'blockedBy', endIsLastDay: false })
 
     assert.deepEqual(model.tasks[0]?.startDate, new Date('2027-01-11'))
     assert.deepEqual(model.tasks[0]?.endDate, new Date('2027-01-13'))
@@ -84,10 +84,49 @@ describe('buildBasesModel', () => {
     assert.deepEqual(model.tasks[0]?.endDate, new Date('2027-01-19T23:00:00Z'))
   })
 
+  it('shows the last day of a task', () => {
+    const notes = {
+      'Task.md': { start: '2027-01-11', end: '2027-01-13' },
+      'One day.md': { start: '2027-01-11', end: '2027-01-11' },
+      'Only end.md': { end: '2027-01-11' },
+      'With time.md': { start: '2027-01-11', end: '2027-01-13T17:00:00' },
+      'Milestone.md': { start: '2027-01-11' },
+    }
+
+    const model = build([notes])
+
+    assert.deepEqual(
+      model.tasks.map(({ startDate, endDate }) => [startDate, endDate]),
+      [
+        [new Date('2027-01-11'), new Date('2027-01-14')],
+        [new Date('2027-01-11'), new Date('2027-01-12')],
+        [new Date('2027-01-11'), new Date('2027-01-12')],
+        [new Date('2027-01-11'), new Date('2027-01-13T17:00:00Z')],
+        [new Date('2027-01-11'), undefined],
+      ]
+    )
+  })
+
+  it('shows dependencies of TaskNotes', () => {
+    const notes = {
+      'Work/Design.md': DATES,
+      'Build.md': {
+        ...DATES,
+        blockedBy: [{ uid: 'Work/Design.md', reltype: 'STARTTOSTART', gap: 'P2D' }],
+      },
+    }
+
+    const model = build([notes], { ...DEFAULT_TASK_PROPERTIES, depends: 'blockedBy' })
+
+    assert.deepEqual(model.dependencies, [
+      { predecessorId: 'Work/Design.md', successorId: 'Build.md', type: 'SS', lag: 2 },
+    ])
+  })
+
   it('ignores a date that cannot be read', () => {
     const model = build([{ 'Design.md': { start: 'next week', end: '2027-01-13' } }])
 
-    assert.deepEqual(model.tasks[0]?.startDate, new Date('2027-01-12'))
+    assert.deepEqual(model.tasks[0]?.startDate, new Date('2027-01-13'))
   })
 })
 
@@ -108,6 +147,14 @@ describe('hasSameTasks', () => {
     }
 
     assert.equal(hasSameTasks(model, shown), true)
+  })
+
+  it('notices a changed gap', () => {
+    const buildWithGap = (gap: string) =>
+      build([{ 'Design.md': DATES, 'Build.md': { ...DATES, depends: [{ uid: 'Design', gap }] } }])
+
+    assert.equal(hasSameTasks(buildWithGap('P1D'), buildWithGap('PT24H')), true)
+    assert.equal(hasSameTasks(buildWithGap('P1D'), buildWithGap('P2D')), false)
   })
 
   it.each([

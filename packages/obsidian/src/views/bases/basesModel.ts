@@ -9,6 +9,7 @@ import type { TaskProperties } from '../../models/task.ts'
 
 import { createBoardModel, getCategories } from '../../domain/createBoardModel.ts'
 import { addMissingColumns, DEFAULT_COLUMNS, toBoardColumns } from '../../domain/kanbanColumns.ts'
+import { formatDuration } from '../../persistence/parse/duration.ts'
 import { parseTaskMetaFromRecord } from '../../persistence/task.ts'
 import { deepEqual } from '../../utils/deepEqual.ts'
 
@@ -49,7 +50,10 @@ function toComparable({ tasks, dependencies = [] }: BoardModel): unknown {
   return {
     tasks: tasks.map((task) => (task.type === 'milestone' ? { ...task, endDate: undefined } : task)),
     dependencies: Object.fromEntries(
-      dependencies.map(({ predecessorId, successorId, type }) => [`${predecessorId}\n${successorId}`, type])
+      dependencies.map(({ predecessorId, successorId, type, lag = 0 }) => [
+        `${predecessorId}\n${successorId}`,
+        { type, lag: formatDuration(lag) },
+      ])
     ),
   }
 }

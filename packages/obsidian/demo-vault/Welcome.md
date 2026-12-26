@@ -16,13 +16,13 @@ Every note in the project folder is a task, and every subfolder is a group of ta
 
 ```yaml
 start: 2026-12-16
-end: 2026-12-29
+end: 2026-12-28
 progress: 65
 category: in-progress
 depends:
   - Design database schema
 ```
 
-The `end` date is the day after the last day of work. A milestone has only a `start` date and `type: milestone`.
+The `end` date is the last day of work. A milestone has only a `start` date and `type: milestone`.
 
 After you add or edit a note, go back to the project tab to see the change.

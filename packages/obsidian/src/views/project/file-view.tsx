@@ -127,9 +127,10 @@ export class GanttFileView extends FileView {
   private readonly handleConnectionCreated = (
     predecessorId: TaskId,
     successorId: TaskId,
-    type: DependencyType
+    type: DependencyType,
+    lag: number
   ): void => {
-    this.notifyOnError(this.taskRepository.setDependency(predecessorId, successorId, type), 'dependency')
+    this.notifyOnError(this.taskRepository.setDependency(predecessorId, successorId, type, lag), 'dependency')
   }
 
   private readonly handleDependenciesRemoved = (dependencies: readonly IDependency[]): void => {

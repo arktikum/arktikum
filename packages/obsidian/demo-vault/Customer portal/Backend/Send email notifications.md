@@ -1,6 +1,6 @@
 ---
 start: 2026-12-29
-end: 2027-01-02
+end: 2027-01-01
 progress: 0
 category: todo
 depends:

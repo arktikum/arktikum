@@ -1,6 +1,6 @@
 ---
 start: 2027-01-07
-end: 2027-01-16
+end: 2027-01-15
 progress: 0
 category: todo
 ---

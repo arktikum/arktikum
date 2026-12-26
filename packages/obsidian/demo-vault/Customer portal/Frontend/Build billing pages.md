@@ -1,6 +1,6 @@
 ---
 start: 2026-12-31
-end: 2027-01-07
+end: 2027-01-06
 progress: 0
 category: todo
 tags:
