@@ -18,6 +18,12 @@
   background: var(--ark-surface, #ffffff);
 }
 
+.arktikum-board .arktikum-board-toolbar button:disabled {
+  background: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .arktikum-board-toolbar-end {
   display: flex;
   align-items: center;

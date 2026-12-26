@@ -120,6 +120,7 @@ export function Board({
   }))
   const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, snapToDays, unit, zoom } = state
   const selectedUnit = unit ?? settings.defaultUnit
+  const isHourScale = selectedUnit === 'hour'
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
   const [history] = useState(() => initialHistory ?? createBoardHistory())
   const historyRef = useRef<IHistory | null>(null)
@@ -330,9 +331,10 @@ export function Board({
               {criticalPathEnabled ? <CriticalPathIcon /> : <CriticalPathOutlineIcon />}
             </IconButton>
             <IconButton
-              checked={snapToDays}
+              checked={snapToDays && !isHourScale}
+              disabled={isHourScale}
               onClick={toggleSnapping}
-              title={snapToDays ? 'Disable snap to days' : 'Enable snap to days'}
+              title={getSnappingTitle(snapToDays, isHourScale)}
             >
               <SnapToGridIcon />
             </IconButton>
@@ -450,6 +452,13 @@ export function Board({
       </div>
     </div>
   )
+}
+
+function getSnappingTitle(snapToDays: boolean, isHourScale: boolean): string {
+  if (isHourScale) {
+    return 'Snap to days is not available in the hour scale'
+  }
+  return snapToDays ? 'Disable snap to days' : 'Enable snap to days'
 }
 
 function toGanttModel(model: BoardModel): ProjectModel {
