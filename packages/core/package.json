@@ -53,7 +53,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@arktikum/components-react": ">=0.0.1",
+    "@arktikum/components-react": ">=0.0.8",
     "@arktikum/gantt-core": ">=0.0.1",
     "@arktikum/gantt-react": ">=0.0.1",
     "@arktikum/kanban-core": ">=0.0.1",

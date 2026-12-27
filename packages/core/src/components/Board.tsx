@@ -3,10 +3,8 @@ import type { CategoryId } from '@arktikum/kanban-core'
 
 import {
   Button,
-  CollapseIcon,
   CriticalPathIcon,
   CriticalPathOutlineIcon,
-  ExpandIcon,
   GitHubIcon,
   GroupButton,
   IconButton,
@@ -14,8 +12,10 @@ import {
   Logo,
   Select,
   Separator,
+  SidebarIcon,
   Switcher,
   SwitcherItem,
+  ThemeIcon,
 } from '@arktikum/components-react'
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -315,7 +315,7 @@ export function Board({
           onClick={toggleSidebar}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {sidebarCollapsed ? <ExpandIcon /> : <CollapseIcon />}
+          <SidebarIcon open={!sidebarCollapsed} />
         </IconButton>
         {view === 'gantt' && (
           <>
@@ -390,7 +390,7 @@ export function Board({
               onClick={toggleTheme}
               title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
             >
-              {theme === 'light' ? '☾' : '☀'}
+              <ThemeIcon variant={theme === 'light' ? 'moon' : 'sun'} />
             </IconButton>
           )}
           {branded && (
