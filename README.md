@@ -7,7 +7,7 @@ English · [简体中文](README.zh-CN.md)
 ### Turn your notes into tasks in one click.
 
 Simple project management, right inside Obsidian.<br>
-A Gantt chart and a Kanban board, made from the notes you already have.
+Gantt, Kanban and Calendar views, made from the notes you already have.
 
 **No setup · No new system · No manual**
 
@@ -44,8 +44,8 @@ Agents are great with text files, and that's all an Arktikum project is. No serv
 ## Get started
 
 1. In Obsidian, open **Settings → Community plugins → Browse**, then install and enable **Arktikum**.
-2. Right-click a folder and choose **New project**.
-3. Drag the bars to plan your project. New tasks start today.
+2. Right-click any folder and choose **New project**. That folder is now your project.
+3. That's it! Your notes are already tasks on a Gantt chart and a Kanban board. Drag a bar to set its dates, and the task shows up in the calendar too.
 
 Your changes are saved in the notes, and you can edit them there too:
 
