@@ -4,7 +4,9 @@ packages:
   - apps/*
 
 catalog:
-  '@arktikum/components-react': 0.0.8
+  '@arktikum/calendar-core': 0.0.4
+  '@arktikum/calendar-react': 0.0.7
+  '@arktikum/components-react': 0.0.12
   '@arktikum/components-site': 0.0.9
   '@arktikum/gantt-core': 0.0.16
   '@arktikum/gantt-react': 0.0.20

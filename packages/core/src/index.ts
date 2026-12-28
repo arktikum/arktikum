@@ -6,11 +6,20 @@
  * model directly.
  */
 
-export { BoardApp, GanttChart, KanbanChart } from './components/index.ts'
-export type { BoardAppProps, GanttChartHandle, GanttChartProps, KanbanChartProps } from './components/index.ts'
+export { BoardApp, CalendarChart, GanttChart, KanbanChart } from './components/index.ts'
+export type {
+  BoardAppProps,
+  CalendarChartProps,
+  CalendarChartState,
+  GanttChartHandle,
+  GanttChartProps,
+  KanbanChartProps,
+} from './components/index.ts'
 
 export { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from './settings.ts'
 export type { GanttSettings } from './settings.ts'
+
+export { toCalendarEvents } from './taskCalendar.ts'
 
 export type { TaskMove, TaskMoveHandler, TaskPosition } from './taskMoves.ts'
 

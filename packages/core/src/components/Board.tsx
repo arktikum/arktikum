@@ -1,6 +1,16 @@
-import type { DependencyType, IDependency, IHistory, TaskId, TimeScaleUnit } from '@arktikum/gantt-core'
+import type { CalendarView } from '@arktikum/calendar-core'
+import type {
+  DependencyType,
+  IDependency,
+  IDependencyInput,
+  IHistory,
+  TaskId,
+  TimeScaleUnit,
+} from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
 
+import { createCalendar } from '@arktikum/calendar-core'
+import { CalendarProvider, Navigation } from '@arktikum/calendar-react'
 import {
   Button,
   CriticalPathIcon,
@@ -16,6 +26,7 @@ import {
   Switcher,
   SwitcherItem,
   ThemeIcon,
+  TodayFocusIcon,
 } from '@arktikum/components-react'
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -25,24 +36,29 @@ import type { GanttSettings } from '../settings.ts'
 import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
 import type { TaskProgressHandler } from '../taskProgress.ts'
 import type { BoardModel, BoardTaskInput } from '../types/board.ts'
+import type { CalendarChartState } from './CalendarChart.tsx'
 import type { GanttChartHandle } from './GanttChart.tsx'
 import type { ColumnRemoveHandler } from './KanbanChart.tsx'
 
+import { addTime } from '../date.ts'
 import { createBoardHistory } from '../history.ts'
 import { handleHistoryKeys } from '../historyKeys.ts'
 import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../settings.ts'
+import { toCalendarEvents } from '../taskCalendar.ts'
 import { applyTaskPositions } from '../taskMoves.ts'
+import { CalendarChart } from './CalendarChart.tsx'
 import { GanttChart } from './GanttChart.tsx'
 import { KanbanChart } from './KanbanChart.tsx'
 import { SnapToGridIcon } from './SnapToGridIcon.tsx'
 
 import './board.css'
 
-export type BoardView = 'gantt' | 'kanban'
+export type BoardView = 'gantt' | 'kanban' | 'calendar'
 export type BoardTheme = 'light' | 'dark'
 
-export interface BoardViewState {
+export interface BoardViewState extends Partial<CalendarChartState> {
   view: BoardView
+  calendarView: CalendarView
   sidebarCollapsed: boolean
   sidebarWidth: number
   criticalPathEnabled: boolean
@@ -58,6 +74,12 @@ const GAP = 8
 const IN_PROGRESS_COLUMN_ID: CategoryId = 'in-progress'
 const DONE_COLUMN_ID: CategoryId = 'done'
 const GITHUB_URL = 'https://github.com/arktikum/arktikum'
+const CALENDAR_VIEW_LABELS: Record<CalendarView, string> = {
+  day: 'Day',
+  week: 'Week',
+  month: 'Month',
+  agenda: 'Agenda',
+}
 
 export interface BoardProps {
   /** Only the initial one. To show another model, change the `key` of the board. */
@@ -68,7 +90,7 @@ export interface BoardProps {
   /** Pass the same one to a new board to keep undo working. */
   history?: BoardHistory
   branded?: boolean
-  /** Shows only the Gantt chart, without a way to switch to Kanban. */
+  /** Shows only the Gantt chart, without a way to switch to another view. */
   ganttOnly?: boolean
   onThemeChange?: (theme: BoardTheme) => void
   onStateChange?: (changes: Partial<BoardViewState>) => void
@@ -85,6 +107,13 @@ export interface BoardProps {
   onKanbanOrderChanged?: (order: readonly TaskId[]) => void
   onTaskNavigation?: (taskId: TaskId) => void
   onColumnRemove?: ColumnRemoveHandler
+  /** Returns the id for a task that is about to be added. */
+  getNewTaskId?: (name: string) => TaskId
+  /** Also called when undo brings back a removed task. */
+  onTaskAdded?: (task: BoardTaskInput) => void
+  /** Return false to keep the task. */
+  confirmTaskRemoval?: (name: string) => Promise<boolean>
+  onTaskRemoved?: (taskId: TaskId) => void
 }
 
 export function Board({
@@ -108,6 +137,10 @@ export function Board({
   onKanbanOrderChanged,
   onTaskNavigation,
   onColumnRemove,
+  getNewTaskId = createTaskId,
+  onTaskAdded,
+  confirmTaskRemoval = acceptRemoval,
+  onTaskRemoved,
 }: BoardProps) {
   const [state, setState] = useState<BoardViewState>(() => ({
     view: initialState?.view ?? 'gantt',
@@ -117,8 +150,11 @@ export function Board({
     snapToDays: initialState?.snapToDays ?? true,
     unit: initialState?.unit,
     zoom: initialState?.zoom,
+    calendarView: initialState?.calendarView ?? 'month',
+    calendarDate: initialState?.calendarDate,
+    hiddenColumnIds: initialState?.hiddenColumnIds,
   }))
-  const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, snapToDays, unit, zoom } = state
+  const { view, sidebarCollapsed, sidebarWidth, criticalPathEnabled, snapToDays, unit, zoom, calendarView } = state
   const selectedUnit = unit ?? settings.defaultUnit
   const isHourScale = selectedUnit === 'hour'
   const chartHandleRef = useRef<GanttChartHandle | null>(null)
@@ -166,12 +202,42 @@ export function Board({
 
   const ganttModel = useMemo(() => toGanttModel(currentModel), [currentModel])
 
+  const taskCallbacks = { confirmTaskRemoval, getNewTaskId }
+  // New callbacks must not create a new calendar, or it would lose the selection and the open editor.
+  const taskCallbacksRef = useRef(taskCallbacks)
+
+  useEffect(() => {
+    taskCallbacksRef.current = taskCallbacks
+  })
+
+  const calendar = useMemo(
+    () =>
+      view === 'calendar'
+        ? createCalendar({
+            events: toCalendarEvents(currentModel.tasks),
+            categories: currentModel.columns.map((column) => ({
+              ...column,
+              style: column.id === DONE_COLUMN_ID ? 'muted' : 'colored',
+            })),
+            hiddenCategoryIds: state.hiddenColumnIds,
+            view: state.calendarView,
+            date: state.calendarDate,
+            defaultAllDay: true,
+            createEventId: ({ name }) => taskCallbacksRef.current.getNewTaskId(name),
+            confirmRemoval: ({ name }) => taskCallbacksRef.current.confirmTaskRemoval(name),
+          })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- later the calendar changes its state on its own
+    [currentModel, view]
+  )
+
   const handleTaskDatesChange = useCallback(
     (taskId: TaskId, startDate: Date, endDate: Date) => {
-      updateTask(taskId, { startDate, endDate })
+      updateTask(taskId, { startDate, endDate, undated: undefined })
+      updateModel(extendRange(modelRef.current, startDate, endDate))
       onTaskDatesChange?.(taskId, startDate, endDate)
     },
-    [onTaskDatesChange, updateTask]
+    [onTaskDatesChange, updateModel, updateTask]
   )
 
   const handleConnectionCreated = useCallback(
@@ -251,10 +317,43 @@ export function Board({
     [onColumnRemove, updateModel]
   )
 
-  const handleViewChange = useCallback(
-    (value: string) => updateState({ view: value === 'kanban' ? 'kanban' : 'gantt' }),
-    [updateState]
+  const handleTaskAdded = useCallback(
+    (addedTask: BoardTaskInput) => {
+      const { tasks, dependencies = [] } = modelRef.current
+      const removed = addedTask.id === undefined ? undefined : history.removedTasks.get(addedTask.id)
+      const task = removed?.task ?? addedTask
+      updateModel({
+        tasks: tasks.toSpliced(removed?.index ?? tasks.length, 0, task),
+        dependencies: [...dependencies, ...(removed?.dependencies ?? [])],
+        ...extendRange(modelRef.current, addedTask.startDate, addedTask.endDate),
+      })
+      onTaskAdded?.(task)
+    },
+    [history, onTaskAdded, updateModel]
   )
+
+  const handleTaskRemoved = useCallback(
+    (taskId: TaskId) => {
+      const { tasks, dependencies = [] } = modelRef.current
+      const index = tasks.findIndex((task) => task.id === taskId)
+      const task = tasks[index]
+      if (!task) {
+        return
+      }
+
+      const isLinked = ({ predecessorId, successorId }: IDependencyInput): boolean =>
+        predecessorId === taskId || successorId === taskId
+      history.removedTasks.set(taskId, { task, index, dependencies: dependencies.filter(isLinked) })
+      updateModel({
+        tasks: tasks.toSpliced(index, 1),
+        dependencies: dependencies.filter((dependency) => !isLinked(dependency)),
+      })
+      onTaskRemoved?.(taskId)
+    },
+    [history, onTaskRemoved, updateModel]
+  )
+
+  const handleViewChange = useCallback((value: string) => updateState({ view: value as BoardView }), [updateState])
 
   const handleChartReady = useCallback(
     (handle: GanttChartHandle | null) => {
@@ -285,6 +384,11 @@ export function Board({
   const handleUnitChange = useCallback(
     (event: ChangeEvent<HTMLSelectElement>) => updateState({ unit: event.target.value as TimeScaleUnit }),
     [updateState]
+  )
+
+  const handleCalendarViewChange = useCallback(
+    (event: ChangeEvent<HTMLSelectElement>) => calendar?.setView(event.target.value as CalendarView),
+    [calendar]
   )
 
   const zoomBy = useCallback((factor: number) => {
@@ -374,6 +478,42 @@ export function Board({
             </Select>
           </>
         )}
+        {calendar && (
+          <CalendarProvider controller={calendar}>
+            <Separator
+              spaceLeft={0}
+              spaceRight={0}
+            />
+            <div className="arktikum-board-toolbar-calendar">
+              <IconButton onClick={() => calendar.goToToday()}>
+                <TodayFocusIcon />
+              </IconButton>
+              <Select
+                width="fitContent"
+                value={calendarView}
+                divider={true}
+                selectedLabel={CALENDAR_VIEW_LABELS[calendarView].charAt(0)}
+                onChange={handleCalendarViewChange}
+                title="Calendar view"
+                aria-label="Calendar view"
+              >
+                {Object.entries(CALENDAR_VIEW_LABELS).map(([item, label]) => (
+                  <option
+                    key={item}
+                    value={item}
+                  >
+                    {label}
+                  </option>
+                ))}
+              </Select>
+              <Separator
+                spaceLeft={2}
+                spaceRight={0}
+              />
+              <Navigation />
+            </div>
+          </CalendarProvider>
+        )}
         <div className="arktikum-board-toolbar-end">
           {!ganttOnly && (
             <Switcher
@@ -383,6 +523,7 @@ export function Board({
             >
               <SwitcherItem value="gantt">Gantt</SwitcherItem>
               <SwitcherItem value="kanban">Kanban</SwitcherItem>
+              <SwitcherItem value="calendar">Calendar</SwitcherItem>
             </Switcher>
           )}
           {branded && onThemeChange && (
@@ -408,7 +549,7 @@ export function Board({
         </div>
       </div>
       <div className="arktikum-board-content">
-        {view === 'kanban' ? (
+        {view === 'kanban' && (
           <KanbanChart
             model={currentModel}
             settings={settings}
@@ -423,7 +564,26 @@ export function Board({
             onTaskNavigation={onTaskNavigation}
             onColumnRemove={onColumnRemove && handleColumnRemove}
           />
-        ) : (
+        )}
+        {calendar && (
+          <CalendarChart
+            calendar={calendar}
+            settings={settings}
+            gap={GAP}
+            history={history.calendar}
+            historyRef={historyRef}
+            onStateChange={updateState}
+            sidebarCollapsed={sidebarCollapsed}
+            sidebarWidth={sidebarWidth}
+            onSidebarWidthChange={handleSidebarWidthChange}
+            onTaskAdded={handleTaskAdded}
+            onTaskRemoved={handleTaskRemoved}
+            onTaskDatesChange={handleTaskDatesChange}
+            onTaskColumnChanged={handleTaskColumnChanged}
+            onTaskNavigation={onTaskNavigation}
+          />
+        )}
+        {view === 'gantt' && (
           <GanttChart
             model={ganttModel}
             settings={settings}
@@ -459,6 +619,28 @@ function getSnappingTitle(snapToDays: boolean, isHourScale: boolean): string {
     return 'Snap to days is not available in the hour scale'
   }
   return snapToDays ? 'Disable snap to days' : 'Enable snap to days'
+}
+
+function createTaskId(): TaskId {
+  return crypto.randomUUID()
+}
+
+function acceptRemoval(): Promise<boolean> {
+  return Promise.resolve(true)
+}
+
+/** The Gantt chart can't scroll to a task outside of the range, so the range grows together with the tasks. */
+function extendRange(
+  { start, end }: BoardModel,
+  startDate: BoardTaskInput['startDate'],
+  endDate: BoardTaskInput['endDate']
+): Pick<BoardModel, 'end' | 'start'> {
+  const minStart = startDate !== undefined ? addTime(new Date(startDate), -1, 'm') : undefined
+  const minEnd = endDate !== undefined ? addTime(new Date(endDate), 1, 'm') : undefined
+  return {
+    start: start && minStart && minStart < start ? minStart : start,
+    end: end && minEnd && minEnd > end ? minEnd : end,
+  }
 }
 
 function toGanttModel(model: BoardModel): ProjectModel {

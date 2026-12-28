@@ -1,6 +1,6 @@
 import { TaskMeta } from '@arktikum/arktikum-core'
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
-import { App, TFile } from 'obsidian'
+import { App, stringifyYaml, TFile } from 'obsidian'
 
 import { DEFAULT_TASK_PROPERTIES, type TaskMetaPatch, type TaskProperties } from '../models/task.ts'
 import { shiftDay } from './parse/dateText.ts'
@@ -18,6 +18,12 @@ export async function updateTaskMeta(
     const patch = update(parseTaskMetaFromRecord(current, properties))
     return patch === null ? null : toFrontmatter(patch, properties, current)
   })
+}
+
+/** The content of a new note. */
+export function stringifyTaskMeta(meta: TaskMeta, properties = DEFAULT_TASK_PROPERTIES): string {
+  const values = Object.entries(toFrontmatter(meta, properties, {})).filter(([, value]) => value !== undefined)
+  return `---\n${stringifyYaml(Object.fromEntries(values))}---\n`
 }
 
 export function parseTaskMeta(content: string, basename: string): TaskMeta {

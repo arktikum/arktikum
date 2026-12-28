@@ -8,6 +8,8 @@ import type { CategoryId, ITag, ITaskCategory, TagId } from '@arktikum/kanban-co
 export interface BoardTaskInput extends ITaskInput {
   columnId?: CategoryId
   tags?: readonly TagId[]
+  /** The task has no dates yet. The given ones are only for the Gantt chart, which can't show a task without them. */
+  undated?: boolean
 }
 
 export interface BoardModel {

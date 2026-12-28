@@ -37,7 +37,8 @@
 
 .gantt-file-view,
 .gantt-file-view .evg-gantt,
-.gantt-file-view .evk-kanban {
+.gantt-file-view .evk-kanban,
+.gantt-file-view .evc-calendar {
   --ark-surface: var(--background-primary);
   --ark-list-bg: var(--background-secondary);
   --ark-list-border: var(--color-base-25);
@@ -48,6 +49,10 @@
   --gantt-font-size: var(--font-ui-small);
 
   --kanban-bg: var(--background-primary);
+
+  --calendar-bg: var(--background-primary);
+  --calendar-font-family: var(--font-interface);
+  --calendar-font-size: var(--font-ui-small);
 
   /* Obsidian's own range input rules win over the task island slider and stretch its thumb into a pill on macOS. */
   --slider-thumb-width: 12px;

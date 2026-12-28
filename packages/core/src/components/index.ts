@@ -1,3 +1,6 @@
+export { CalendarChart } from './CalendarChart.tsx'
+export type { CalendarChartProps, CalendarChartState } from './CalendarChart.tsx'
+
 export { GanttChart } from './GanttChart.tsx'
 export type { GanttChartHandle, GanttChartProps } from './GanttChart.tsx'
 

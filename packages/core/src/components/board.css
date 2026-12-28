@@ -42,3 +42,64 @@
   width: 100%;
   height: 100%;
 }
+
+.arktikum-board-toolbar-calendar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.arktikum-task-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.arktikum-task-editor-title {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.arktikum-task-editor > label {
+  display: grid;
+  align-items: center;
+  color: var(--calendar-text-secondary);
+  column-gap: 8px;
+  font-size: 12px;
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.arktikum-task-editor input.arktikum-task-editor-name {
+  width: 100%;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 0 7px;
+  border: 1px solid var(--calendar-border);
+  border-radius: 6px;
+  background: var(--calendar-bg);
+  box-shadow: none;
+  color: var(--calendar-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  outline: none;
+}
+
+.arktikum-task-editor input.arktikum-task-editor-name:focus {
+  border-color: var(--calendar-accent);
+  box-shadow: var(--calendar-glow);
+}
+
+.arktikum-task-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.arktikum-task-editor button.arktikum-task-editor-save {
+  background: var(--calendar-event-color);
+  color: var(--calendar-event-active-text);
+}

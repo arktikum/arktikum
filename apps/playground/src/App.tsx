@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { generateBoardData } from './data/boardData.ts'
 
 import '@arktikum/arktikum-core/styles.css'
+import '@arktikum/calendar-react/styles.css'
 import '@arktikum/components-react/styles.css'
 import '@arktikum/components-site/styles.css'
 import '@arktikum/gantt-react/styles.css'

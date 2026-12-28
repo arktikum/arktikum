@@ -53,6 +53,25 @@ describe('ViewStateRepository', () => {
     }
   })
 
+  it('restores the calendar after a restart, but not its date and hidden columns', () => {
+    const app = createApp()
+    const file = createFile('Work.project')
+    const state = {
+      view: 'calendar',
+      calendarView: 'week',
+      calendarDate: '2027-01-11',
+      hiddenColumnIds: ['done'],
+    } as const
+    const repository = new ViewStateRepository(app)
+    const leaf = createLeaf()
+    repository.updateState(leaf, file, state)
+
+    const { view, calendarView, calendarDate, hiddenColumnIds } = new ViewStateRepository(app).getState(leaf, file)
+
+    assert.equal(repository.getState(leaf, file).calendarDate, '2027-01-11')
+    assert.deepEqual([view, calendarView, calendarDate, hiddenColumnIds], ['calendar', 'week', undefined, undefined])
+  })
+
   it('follows a renamed file or folder', () => {
     const repository = new ViewStateRepository(createApp())
     repository.updateState(createLeaf(), createFile('Work/Plan.project'), { zoom: 50 })

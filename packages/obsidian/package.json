@@ -18,6 +18,8 @@
   },
   "dependencies": {
     "@arktikum/arktikum-core": "workspace:*",
+    "@arktikum/calendar-core": "catalog:",
+    "@arktikum/calendar-react": "catalog:",
     "@arktikum/components-react": "catalog:",
     "@arktikum/gantt-core": "catalog:",
     "@arktikum/gantt-react": "catalog:",

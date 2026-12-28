@@ -27,6 +27,7 @@
     "dev:pckg": "NODE_ENV=development vite build",
     "build": "nx build:pckg @arktikum/arktikum-core",
     "build:pckg": "NODE_ENV=production vite build",
+    "test:pckg": "vitest run",
     "lint": "eslint . --fix",
     "lint:check": "eslint ."
   },
@@ -53,7 +54,9 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@arktikum/components-react": ">=0.0.8",
+    "@arktikum/calendar-core": ">=0.0.4",
+    "@arktikum/calendar-react": ">=0.0.4",
+    "@arktikum/components-react": ">=0.0.9",
     "@arktikum/gantt-core": ">=0.0.1",
     "@arktikum/gantt-react": ">=0.0.1",
     "@arktikum/kanban-core": ">=0.0.1",
@@ -62,6 +65,8 @@
     "react-dom": ">=18.0.0"
   },
   "devDependencies": {
+    "@arktikum/calendar-core": "catalog:",
+    "@arktikum/calendar-react": "catalog:",
     "@arktikum/components-react": "catalog:",
     "@arktikum/gantt-core": "catalog:",
     "@arktikum/gantt-react": "catalog:",
@@ -75,6 +80,7 @@
     "typescript": "5.8.3",
     "vite": "catalog:",
     "vite-plugin-checker": "catalog:",
-    "vite-plugin-dts": "catalog:"
+    "vite-plugin-dts": "catalog:",
+    "vitest": "catalog:"
   }
 }

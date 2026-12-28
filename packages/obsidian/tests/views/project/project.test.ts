@@ -82,6 +82,21 @@ describe('buildBoardModel', () => {
     assert.equal(model.tasks[0]?.columnId, 'code-review')
   })
 
+  it('marks the tasks without dates', async () => {
+    const root = createFolder('/', [createFile('a.md'), createFile('b.md'), createFile('c.md')])
+    const app = createApp(root, [], {
+      'b.md': withFrontmatter('type: milestone'),
+      'c.md': withFrontmatter('end: 2026-12-10'),
+    })
+
+    const { model } = await buildBoardModel(app, '')
+
+    assert.deepEqual(
+      model.tasks.map(({ undated }) => undated),
+      [true, true, undefined]
+    )
+  })
+
   it('returns the same columns when every category has one', async () => {
     const app = createApp(createFolder('/', [createFile('a.md'), createFile('b.md')]), [], {
       'a.md': withFrontmatter('category: todo'),

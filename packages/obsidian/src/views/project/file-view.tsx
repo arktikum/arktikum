@@ -1,5 +1,5 @@
 import type { KanbanColumn, TaskMove } from '@arktikum/arktikum-core'
-import type { BoardModel, BoardViewState } from '@arktikum/arktikum-core/board'
+import type { BoardModel, BoardTaskInput, BoardViewState } from '@arktikum/arktikum-core/board'
 import type { DependencyType, IDependency, TaskId } from '@arktikum/gantt-core'
 import type { CategoryId, ITaskCategory } from '@arktikum/kanban-core'
 import type { WorkspaceLeaf } from 'obsidian'
@@ -48,7 +48,7 @@ export class GanttFileView extends FileView {
     private readonly plugin: ArktikumPlugin
   ) {
     super(leaf)
-    this.taskRepository = new TaskRepository(this.plugin.app)
+    this.taskRepository = new TaskRepository(this.plugin.app, undefined, this.plugin.historyRepository.removedNotes)
     this.projectRepository = new ProjectRepository(this.plugin.app)
   }
 
@@ -190,6 +190,29 @@ export class GanttFileView extends FileView {
     return true
   }
 
+  private readonly getNewTaskId = (name: string): TaskId =>
+    this.taskRepository.getNewTaskPath(this.projectPath ?? '', name)
+
+  private readonly handleTaskAdded = (task: BoardTaskInput): void =>
+    this.saveNote(() => this.taskRepository.addTask(task), 'task')
+
+  private readonly confirmTaskRemoval = (name: string): Promise<boolean> =>
+    confirm(this.plugin.app, {
+      title: `Delete task "${name}"?`,
+      message: 'Its note will be deleted too.',
+      confirmText: 'Delete',
+    })
+
+  private readonly handleTaskRemoved = (taskId: TaskId): void =>
+    this.saveNote(() => this.taskRepository.removeTask(taskId), 'deletion')
+
+  /** Waits for the earlier changes, because they may be made in the same note. */
+  private saveNote(save: () => Promise<void>, what: string): void {
+    this.handleTaskDatesChangeDelayed.run()
+    this.handleTaskProgressChangeDelayed.run()
+    this.notifyOnError(this.saving.then(save), what)
+  }
+
   private readonly handleTaskNavigation = (taskId: TaskId): void => openTask(this.plugin.app, taskId)
 
   private notifyOnError(save: Promise<void>, what: string): void {
@@ -279,6 +302,10 @@ export class GanttFileView extends FileView {
         onKanbanOrderChanged={this.handleKanbanOrderChanged}
         onTaskNavigation={this.handleTaskNavigation}
         onColumnRemove={this.handleColumnRemove}
+        getNewTaskId={this.getNewTaskId}
+        onTaskAdded={this.handleTaskAdded}
+        confirmTaskRemoval={this.confirmTaskRemoval}
+        onTaskRemoved={this.handleTaskRemoved}
         initialState={this.viewState}
         history={this.file ? this.plugin.historyRepository.getHistory(this.leaf, this.file) : undefined}
         onStateChange={this.handleStateChange}

@@ -58,9 +58,14 @@ function toTask({ file, meta, parentId }: ProjectNote): BoardTaskInput {
     case 'summary':
       return task
     case 'milestone':
-      return { ...task, startDate: start ?? parseDate('today') }
+      return { ...task, startDate: start ?? parseDate('today'), undated: start === undefined ? true : undefined }
     case 'task':
-      return { ...task, ...resolveTaskDates(start, end), progress: meta.progress ?? 0 }
+      return {
+        ...task,
+        ...resolveTaskDates(start, end),
+        progress: meta.progress ?? 0,
+        undated: start === undefined && end === undefined ? true : undefined,
+      }
   }
 }
 
