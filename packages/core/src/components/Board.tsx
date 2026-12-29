@@ -28,6 +28,7 @@ import {
   TodayFocusIcon,
 } from '@arktikum/components-react'
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import type { BoardHistory } from '../history.ts'
 import { createBoardHistory } from '../history.ts'
@@ -91,6 +92,8 @@ export interface BoardProps {
   branded?: boolean
   /** Shows only the Gantt chart, without a way to switch to another view. */
   ganttOnly?: boolean
+  /** Shows the toolbar in this element instead of above the chart. */
+  toolbarContainer?: HTMLElement | null
   onThemeChange?: (theme: BoardTheme) => void
   onStateChange?: (changes: Partial<BoardViewState>) => void
   /** Called with the whole model after every change made by the user. */
@@ -123,6 +126,7 @@ export function Board({
   history: initialHistory,
   branded,
   ganttOnly,
+  toolbarContainer,
   onThemeChange,
   onStateChange,
   onModelChange,
@@ -403,6 +407,147 @@ export function Board({
   const zoomIn = useCallback(() => zoomBy(1.25), [zoomBy])
   const zoomOut = useCallback(() => zoomBy(0.8), [zoomBy])
 
+  const toolbar = (
+    <div className="arktikum-board-toolbar">
+      {branded && <Logo size={'small'} />}
+      <IconButton
+        onClick={toggleSidebar}
+        title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      >
+        <SidebarIcon open={!sidebarCollapsed} />
+      </IconButton>
+      {view === 'gantt' && (
+        <>
+          <Separator
+            spaceLeft={0}
+            spaceRight={0}
+          />
+          <IconButton
+            checked={criticalPathEnabled}
+            onClick={toggleCriticalPath}
+            title={criticalPathEnabled ? 'Hide critical path' : 'Show critical path'}
+          >
+            {criticalPathEnabled ? <CriticalPathIcon /> : <CriticalPathOutlineIcon />}
+          </IconButton>
+          <IconButton
+            checked={snapToDays && !isHourScale}
+            disabled={isHourScale}
+            onClick={toggleSnapping}
+            title={getSnappingTitle(snapToDays, isHourScale)}
+          >
+            <SnapToGridIcon />
+          </IconButton>
+          <Select
+            width="fitContent"
+            divider
+            selectedLabel={TIME_SCALE_UNIT_LABELS[selectedUnit].charAt(0)}
+            value={selectedUnit}
+            onChange={handleUnitChange}
+            title="Time scale"
+            aria-label="Time scale"
+          >
+            {TIME_SCALE_UNITS.map((item) => (
+              <option
+                key={item}
+                value={item}
+              >
+                {TIME_SCALE_UNIT_LABELS[item]}
+              </option>
+            ))}
+          </Select>
+          <GroupButton aria-label="Zoom">
+            <Button
+              variant="icon"
+              onClick={zoomOut}
+              title="Zoom out"
+            >
+              −
+            </Button>
+            <Button
+              variant="icon"
+              onClick={zoomIn}
+              title="Zoom in"
+            >
+              +
+            </Button>
+          </GroupButton>
+        </>
+      )}
+      {calendar && (
+        <CalendarProvider controller={calendar}>
+          <Separator
+            spaceLeft={0}
+            spaceRight={0}
+          />
+          <div className="arktikum-board-toolbar-calendar">
+            <IconButton
+              title={'Go to Today'}
+              onClick={() => calendar.goToToday()}
+            >
+              <TodayFocusIcon />
+            </IconButton>
+            <Select
+              width="fitContent"
+              value={calendarView}
+              divider={true}
+              selectedLabel={CALENDAR_VIEW_LABELS[calendarView].charAt(0)}
+              onChange={handleCalendarViewChange}
+              title="Calendar view"
+              aria-label="Calendar view"
+            >
+              {Object.entries(CALENDAR_VIEW_LABELS).map(([item, label]) => (
+                <option
+                  key={item}
+                  value={item}
+                >
+                  {label}
+                </option>
+              ))}
+            </Select>
+            <Separator
+              spaceLeft={2}
+              spaceRight={0}
+            />
+            <Navigation />
+          </div>
+        </CalendarProvider>
+      )}
+      <div className="arktikum-board-toolbar-end">
+        {!ganttOnly && (
+          <Switcher
+            size={'small'}
+            value={view}
+            onValueChange={handleViewChange}
+          >
+            <SwitcherItem value="gantt">Gantt</SwitcherItem>
+            <SwitcherItem value="kanban">Kanban</SwitcherItem>
+            <SwitcherItem value="calendar">Calendar</SwitcherItem>
+          </Switcher>
+        )}
+        {branded && onThemeChange && (
+          <IconButton
+            onClick={toggleTheme}
+            title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+          >
+            <ThemeIcon variant={theme === 'light' ? 'moon' : 'sun'} />
+          </IconButton>
+        )}
+        {branded && (
+          <LinkIcon
+            href={GITHUB_URL}
+            title="GitHub"
+            aria-label="GitHub"
+          >
+            <GitHubIcon
+              width={22}
+              height={22}
+            />
+          </LinkIcon>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <div
       ref={boardRef}
@@ -412,144 +557,7 @@ export function Board({
       // A dropped card is rendered again in its new place and loses the focus.
       onDrop={(event) => event.currentTarget.focus()}
     >
-      <div className="arktikum-board-toolbar">
-        {branded && <Logo size={'small'} />}
-        <IconButton
-          onClick={toggleSidebar}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          <SidebarIcon open={!sidebarCollapsed} />
-        </IconButton>
-        {view === 'gantt' && (
-          <>
-            <Separator
-              spaceLeft={0}
-              spaceRight={0}
-            />
-            <IconButton
-              checked={criticalPathEnabled}
-              onClick={toggleCriticalPath}
-              title={criticalPathEnabled ? 'Hide critical path' : 'Show critical path'}
-            >
-              {criticalPathEnabled ? <CriticalPathIcon /> : <CriticalPathOutlineIcon />}
-            </IconButton>
-            <IconButton
-              checked={snapToDays && !isHourScale}
-              disabled={isHourScale}
-              onClick={toggleSnapping}
-              title={getSnappingTitle(snapToDays, isHourScale)}
-            >
-              <SnapToGridIcon />
-            </IconButton>
-            <Select
-              width="fitContent"
-              divider
-              selectedLabel={TIME_SCALE_UNIT_LABELS[selectedUnit].charAt(0)}
-              value={selectedUnit}
-              onChange={handleUnitChange}
-              title="Time scale"
-              aria-label="Time scale"
-            >
-              {TIME_SCALE_UNITS.map((item) => (
-                <option
-                  key={item}
-                  value={item}
-                >
-                  {TIME_SCALE_UNIT_LABELS[item]}
-                </option>
-              ))}
-            </Select>
-            <GroupButton aria-label="Zoom">
-              <Button
-                variant="icon"
-                onClick={zoomOut}
-                title="Zoom out"
-              >
-                −
-              </Button>
-              <Button
-                variant="icon"
-                onClick={zoomIn}
-                title="Zoom in"
-              >
-                +
-              </Button>
-            </GroupButton>
-          </>
-        )}
-        {calendar && (
-          <CalendarProvider controller={calendar}>
-            <Separator
-              spaceLeft={0}
-              spaceRight={0}
-            />
-            <div className="arktikum-board-toolbar-calendar">
-              <IconButton
-                title={'Go to Today'}
-                onClick={() => calendar.goToToday()}
-              >
-                <TodayFocusIcon />
-              </IconButton>
-              <Select
-                width="fitContent"
-                value={calendarView}
-                divider={true}
-                selectedLabel={CALENDAR_VIEW_LABELS[calendarView].charAt(0)}
-                onChange={handleCalendarViewChange}
-                title="Calendar view"
-                aria-label="Calendar view"
-              >
-                {Object.entries(CALENDAR_VIEW_LABELS).map(([item, label]) => (
-                  <option
-                    key={item}
-                    value={item}
-                  >
-                    {label}
-                  </option>
-                ))}
-              </Select>
-              <Separator
-                spaceLeft={2}
-                spaceRight={0}
-              />
-              <Navigation />
-            </div>
-          </CalendarProvider>
-        )}
-        <div className="arktikum-board-toolbar-end">
-          {!ganttOnly && (
-            <Switcher
-              size={'small'}
-              value={view}
-              onValueChange={handleViewChange}
-            >
-              <SwitcherItem value="gantt">Gantt</SwitcherItem>
-              <SwitcherItem value="kanban">Kanban</SwitcherItem>
-              <SwitcherItem value="calendar">Calendar</SwitcherItem>
-            </Switcher>
-          )}
-          {branded && onThemeChange && (
-            <IconButton
-              onClick={toggleTheme}
-              title={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
-            >
-              <ThemeIcon variant={theme === 'light' ? 'moon' : 'sun'} />
-            </IconButton>
-          )}
-          {branded && (
-            <LinkIcon
-              href={GITHUB_URL}
-              title="GitHub"
-              aria-label="GitHub"
-            >
-              <GitHubIcon
-                width={22}
-                height={22}
-              />
-            </LinkIcon>
-          )}
-        </div>
-      </div>
+      {toolbarContainer ? createPortal(toolbar, toolbarContainer) : toolbar}
       <div className="arktikum-board-content">
         {view === 'kanban' && (
           <KanbanChart

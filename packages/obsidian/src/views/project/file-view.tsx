@@ -42,6 +42,8 @@ export class GanttFileView extends FileView {
   private saving: Promise<unknown> = Promise.resolve()
   private isFocused = false
   private snapshot: ProjectSnapshot | null = null
+  private readonly headerToolbarEl = createDiv({ cls: 'gantt-view-header-toolbar' })
+  private toolbarContainer: HTMLElement | null = null
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -70,6 +72,7 @@ export class GanttFileView extends FileView {
 
   async onOpen(): Promise<void> {
     this.registerFocusEvents()
+    this.registerHeaderToolbar()
     this.render()
   }
 
@@ -234,6 +237,31 @@ export class GanttFileView extends FileView {
     this.registerDomEvent(win, 'blur', () => this.setFocused(false))
   }
 
+  /** Obsidian hides the header in the sidebars and when the tab title bar is turned off in its settings. */
+  private registerHeaderToolbar(): void {
+    const actionsEl = this.containerEl.querySelector('.view-header > .view-actions')
+    const headerEl = actionsEl?.parentElement
+    if (!headerEl) {
+      return
+    }
+
+    headerEl.insertBefore(this.headerToolbarEl, actionsEl)
+
+    const updateToolbarContainer = (): void => {
+      const container = getComputedStyle(headerEl).display === 'none' ? null : this.headerToolbarEl
+      if (container !== this.toolbarContainer) {
+        this.toolbarContainer = container
+        this.renderBoard()
+      }
+    }
+
+    updateToolbarContainer()
+    // Showing or hiding the header changes the height of the content.
+    const observer = new ResizeObserver(updateToolbarContainer)
+    observer.observe(this.contentEl)
+    this.register(() => observer.disconnect())
+  }
+
   private setFocused(isFocused: boolean): void {
     if (isFocused !== this.isFocused) {
       this.isFocused = isFocused
@@ -288,7 +316,11 @@ export class GanttFileView extends FileView {
     container.addClass('gantt-file-view')
 
     this.root = createRoot(container)
-    this.root.render(
+    this.renderBoard()
+  }
+
+  private renderBoard(): void {
+    this.root?.render(
       <BoardApp
         path={this.projectPath}
         settings={this.plugin.settings}
@@ -306,6 +338,7 @@ export class GanttFileView extends FileView {
         onTaskAdded={this.handleTaskAdded}
         confirmTaskRemoval={this.confirmTaskRemoval}
         onTaskRemoved={this.handleTaskRemoved}
+        toolbarContainer={this.toolbarContainer}
         initialState={this.viewState}
         history={this.file ? this.plugin.historyRepository.getHistory(this.leaf, this.file) : undefined}
         onStateChange={this.handleStateChange}

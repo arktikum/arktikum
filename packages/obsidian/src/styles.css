@@ -32,10 +32,34 @@
   white-space: pre-wrap;
 }
 
+/* The board's toolbar takes the whole native header of the tab. */
+.gantt-view-header-toolbar {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gantt-view-header-toolbar .arktikum-board-toolbar {
+  background: none;
+  flex-grow: 1;
+  padding: 0;
+}
+
+/* "More options" is always the last action. Actions added by other plugins stay visible. */
+.view-header:has(> .gantt-view-header-toolbar) > .view-header-title-container,
+.gantt-view-header-toolbar + .view-actions:has(> .view-action:only-child),
+.gantt-view-header-toolbar + .view-actions > .view-action:last-child {
+  display: none;
+}
+
 /* Colors come from the arktikum theme tokens (light + dark). The plugin keeps
    `data-theme` in sync with Obsidian's theme so the dark palette applies. */
 
 .gantt-file-view,
+.gantt-view-header-toolbar,
 .gantt-file-view .evg-gantt,
 .gantt-file-view .evk-kanban,
 .gantt-file-view .evc-calendar {
