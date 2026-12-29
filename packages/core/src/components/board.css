@@ -43,6 +43,10 @@
   height: 100%;
 }
 
+[data-theme='dark'] .arktikum-board .evg-gantt {
+  --gantt-grid-line: color-mix(in srgb, var(--gantt-border) 40%, transparent);
+}
+
 .arktikum-board-toolbar-calendar {
   display: flex;
   min-width: 0;

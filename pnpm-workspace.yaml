@@ -5,13 +5,13 @@ packages:
 
 catalog:
   '@arktikum/calendar-core': 0.0.4
-  '@arktikum/calendar-react': 0.0.7
-  '@arktikum/components-react': 0.0.12
-  '@arktikum/components-site': 0.0.9
+  '@arktikum/calendar-react': 0.0.9
+  '@arktikum/components-react': 0.0.16
+  '@arktikum/components-site': 0.0.11
   '@arktikum/gantt-core': 0.0.16
-  '@arktikum/gantt-react': 0.0.20
+  '@arktikum/gantt-react': 0.0.21
   '@arktikum/kanban-core': 0.0.7
-  '@arktikum/kanban-react': 0.0.10
+  '@arktikum/kanban-react': 0.0.11
   '@types/node': 24.5.0
   '@types/react': 18.3.1
   '@types/react-dom': 18.3.1
