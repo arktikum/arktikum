@@ -72,7 +72,7 @@
   display: grid;
   align-items: center;
   color: var(--calendar-text-secondary);
-  column-gap: 8px;
+  gap: 8px;
   font-size: 12px;
   grid-template-columns: 72px minmax(0, 1fr);
 }

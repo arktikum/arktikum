@@ -1,4 +1,3 @@
-import type { CategoryId } from '@arktikum/calendar-core'
 import type { EventEditorProps } from '@arktikum/calendar-react'
 import type { FormEvent } from 'react'
 
@@ -53,7 +52,7 @@ export function TaskEditor({ draft: { event, occurrence } }: EventEditorProps) {
         <Select
           width="fullWidth"
           value={event.categoryId}
-          onChange={({ target }) => calendar.updateDraft({ categoryId: target.value as CategoryId })}
+          onChange={({ target }) => calendar.updateDraft({ categoryId: target.value })}
         >
           {columns.map(({ id, title }) => (
             <option
