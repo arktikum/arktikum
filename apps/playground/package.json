@@ -19,6 +19,7 @@
     "@arktikum/gantt-react": "catalog:",
     "@arktikum/kanban-core": "catalog:",
     "@arktikum/kanban-react": "catalog:",
+    "@arktikum/ms-project-file": "catalog:",
     "@arktikum/components-react": "catalog:",
     "@arktikum/components-site": "catalog:",
     "react": "catalog:",

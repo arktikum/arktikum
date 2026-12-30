@@ -4,12 +4,12 @@ import type { CategoryId, ITag, ITaskCategory } from '@arktikum/kanban-core'
 
 import { UNASSIGNED_CATEGORY_ID } from '@arktikum/kanban-core'
 
-const DAY = 24 * 60 * 60 * 1000
+export const DAY = 24 * 60 * 60 * 1000
 const WORKDAYS_PER_WEEK = 5
 const WEEKS_BEFORE_TODAY = 3
-const TIMELINE_PADDING_DAYS = 14
+export const TIMELINE_PADDING_DAYS = 14
 
-const BOARD_COLUMNS: ITaskCategory[] = [
+export const BOARD_COLUMNS: ITaskCategory[] = [
   { id: 'todo', title: 'To Do', color: '#8b8b8b' },
   { id: 'in-progress', title: 'In Progress', color: '#8b5cf6' },
   { id: 'done', title: 'Done', color: '#10b981' },

@@ -1,5 +1,4 @@
 import type { CalendarView } from '@arktikum/calendar-core'
-import { createCalendar } from '@arktikum/calendar-core'
 import type {
   DependencyType,
   IDependency,
@@ -9,6 +8,8 @@ import type {
   TimeScaleUnit,
 } from '@arktikum/gantt-core'
 import type { CategoryId } from '@arktikum/kanban-core'
+
+import { createCalendar } from '@arktikum/calendar-core'
 import { CalendarProvider, Navigation } from '@arktikum/calendar-react'
 import {
   Button,
@@ -27,28 +28,28 @@ import {
   ThemeIcon,
   TodayFocusIcon,
 } from '@arktikum/components-react'
-import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ChangeEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { BoardHistory } from '../history.ts'
-import { createBoardHistory } from '../history.ts'
 import type { ProjectModel } from '../model.ts'
 import type { GanttSettings } from '../settings.ts'
-import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../settings.ts'
 import type { TaskMove, TaskMoveHandler } from '../taskMoves.ts'
-import { applyTaskPositions } from '../taskMoves.ts'
 import type { TaskProgressHandler } from '../taskProgress.ts'
 import type { BoardModel, BoardTaskInput } from '../types/board.ts'
 import type { CalendarChartState } from './CalendarChart.tsx'
-import { CalendarChart } from './CalendarChart.tsx'
 import type { GanttChartHandle } from './GanttChart.tsx'
-import { GanttChart } from './GanttChart.tsx'
 import type { ColumnRemoveHandler } from './KanbanChart.tsx'
-import { KanbanChart } from './KanbanChart.tsx'
 
 import { addTime } from '../date.ts'
+import { createBoardHistory } from '../history.ts'
 import { handleHistoryKeys } from '../historyKeys.ts'
+import { DEFAULT_SETTINGS, TIME_SCALE_UNIT_LABELS, TIME_SCALE_UNITS } from '../settings.ts'
 import { toCalendarEvents } from '../taskCalendar.ts'
+import { applyTaskPositions } from '../taskMoves.ts'
+import { CalendarChart } from './CalendarChart.tsx'
+import { GanttChart } from './GanttChart.tsx'
+import { KanbanChart } from './KanbanChart.tsx'
 import { SnapToGridIcon } from './SnapToGridIcon.tsx'
 
 import './board.css'
@@ -94,6 +95,8 @@ export interface BoardProps {
   ganttOnly?: boolean
   /** Shows the toolbar in this element instead of above the chart. */
   toolbarContainer?: HTMLElement | null
+  /** Shown in the toolbar before the switcher of views. */
+  toolbarActions?: ReactNode
   onThemeChange?: (theme: BoardTheme) => void
   onStateChange?: (changes: Partial<BoardViewState>) => void
   /** Called with the whole model after every change made by the user. */
@@ -127,6 +130,7 @@ export function Board({
   branded,
   ganttOnly,
   toolbarContainer,
+  toolbarActions,
   onThemeChange,
   onStateChange,
   onModelChange,
@@ -513,6 +517,7 @@ export function Board({
         </CalendarProvider>
       )}
       <div className="arktikum-board-toolbar-end">
+        {toolbarActions}
         {!ganttOnly && (
           <Switcher
             size={'small'}

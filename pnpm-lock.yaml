@@ -30,6 +30,9 @@ catalogs:
     '@arktikum/kanban-react':
       specifier: 0.0.11
       version: 0.0.11
+    '@arktikum/ms-project-file':
+      specifier: 0.1.2
+      version: 0.1.2
     '@types/node':
       specifier: 24.5.0
       version: 24.5.0
@@ -140,6 +143,9 @@ importers:
       '@arktikum/kanban-react':
         specifier: 'catalog:'
         version: 0.0.11(@arktikum/components-react@0.0.16(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@arktikum/kanban-core@0.0.7)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@arktikum/ms-project-file':
+        specifier: 'catalog:'
+        version: 0.1.2
       react:
         specifier: 'catalog:'
         version: 18.3.1
@@ -324,6 +330,10 @@ packages:
       '@arktikum/kanban-core': '>=0.0.1'
       react: '>=18.0.0'
       react-dom: '>=18.0.0'
+
+  '@arktikum/ms-project-file@0.1.2':
+    resolution: {integrity: sha512-8rm/yUSfB81cOj7LUXgmbeEazynfw2hxl2d5p0MqgtrRytDfhmQ33jweWbhSerDyTuVV4MhVAh8/12B/C0KGGQ==}
+    engines: {node: '>=24.0.0', pnpm: '>=10.0.0'}
 
   '@babel/code-frame@7.29.20':
     resolution: {integrity: sha512-ftjFDL2cqMzvvK/x59SijatQjZM4E3T3bPdE7SyLerjEKvoVwQ6KZHGNqadPM75GWCIWNf6oH5HhF+0zP1bVIA==}
@@ -3940,6 +3950,8 @@ snapshots:
       '@arktikum/kanban-core': 0.0.7
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
+
+  '@arktikum/ms-project-file@0.1.2': {}
 
   '@babel/code-frame@7.29.20':
     dependencies:
